@@ -1,0 +1,12 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.9"
+dependencies = [
+    "bcrypt>=5.0.0",
+    "flask>=3.1.2",
+    "flask-jwt-extended>=4.7.1",
+    "influxdb-client>=1.49.0",
+    "mongoengine>=0.29.1",
+]
