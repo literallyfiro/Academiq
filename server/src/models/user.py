@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from enum import Enum
 
-from mongoengine import Document, StringField, DateTimeField
+from mongoengine import Document, StringField, DateTimeField, EnumField
 
 
 class RegistrationRequestStatus(str, Enum):
@@ -20,15 +20,7 @@ class User(Document):
     username = StringField(required=True, unique=True)
     password_hash = StringField(required=True)
     email = StringField(required=True, unique=True)
-    registration_request_status = StringField(
-        required=True,
-        choices=[status.value for status in RegistrationRequestStatus],
-        default=RegistrationRequestStatus.PENDING.value
-    )
-    role = StringField(
-        required=True,
-        choices=[role.value for role in UserRole],
-        default=UserRole.USER.value
-    )
+    registration_request_status = EnumField(required=True, enum=RegistrationRequestStatus, default=RegistrationRequestStatus.PENDING)
+    role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
     created_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
     updated_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
