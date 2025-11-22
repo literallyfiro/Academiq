@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 
+from decorators import require_fields
 from models.user import User, RegistrationRequestStatus
 from password import hash_password, check_password
 
@@ -8,12 +9,9 @@ auth_bp = Blueprint('auth', __name__)
 
 
 @auth_bp.route('/register', methods=['POST'])
+@require_fields('username', 'email', 'password')
 def register():
     json_data = request.get_json() or {}
-
-    fields = ["username", "email", "password"]
-    if not all(field in json_data for field in fields):
-        return jsonify(success=False, message="Missing username, email, or password"), 400
 
     username = json_data.get("username")
     email = json_data.get("email")
@@ -38,12 +36,9 @@ def register():
 
 
 @auth_bp.route('/login', methods=['POST'])
+@require_fields('email', 'password')
 def login():
     json_data = request.get_json() or {}
-
-    fields = ["email", "password"]
-    if not all(field in json_data for field in fields):
-        return jsonify(success=False, message="Missing email or password"), 400
 
     email = json_data.get("email")
     password = json_data.get("password")
