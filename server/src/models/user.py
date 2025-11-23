@@ -31,3 +31,21 @@ class User(Document):
     role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
     created_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
     assigned_tests = ListField(EmbeddedDocumentField(TestAssignment))
+
+    def to_dict(self):
+        return {
+            'id': str(self.id),
+            'username': self.username,
+            'email': self.email,
+            'registration_request_status': self.registration_request_status.value,
+            'role': self.role.value,
+            'created_at': self.created_at.isoformat(),
+            'assigned_tests': [
+                {
+                    'test_id': str(assignment.test_id),
+                    'assigned_at': assignment.assigned_at.isoformat(),
+                    'attempts_made': [attempt.isoformat() for attempt in assignment.attempts_made]
+                }
+                for assignment in self.assigned_tests
+            ]
+        }

@@ -80,5 +80,5 @@ def me():
 
     return jsonify(
         success=True,
-        data=user.to_json()
+        data=user.to_dict()
     ), 200
