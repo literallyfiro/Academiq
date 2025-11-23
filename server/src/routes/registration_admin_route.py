@@ -12,7 +12,16 @@ reg_bp = Blueprint('registration-requests', __name__)
 @role_required(UserRole.ADMIN)
 def get_registration_requests():
     pending_requests = User.objects(registration_request_status=RegistrationRequestStatus.PENDING)
-    requests_data = [req.to_dict() for req in pending_requests]
+    requests_data = [
+        {
+            'id': str(req.id),
+            'username': req.username,
+            'email': req.email,
+            'created_at': req.created_at.isoformat()
+        }
+        for req in pending_requests
+    ]
+
     return jsonify(success=True, data=requests_data), 200
 
 
