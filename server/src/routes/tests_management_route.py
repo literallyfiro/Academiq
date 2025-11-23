@@ -6,7 +6,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 from decorators import role_required, require_fields
 from models.question import create_question
 from models.test import *
-from models.user import UserRole
+from models.user import UserRole, User, TestAssignment
 
 tests_bp = Blueprint('tests-management', __name__)
 
@@ -17,6 +17,14 @@ def get_test_or_404(test_id: str) -> tuple[Optional[Test], Optional[tuple]]:
     if not test:
         return None, (jsonify(success=False, message="Test not found"), 404)
     return test, None
+
+
+def get_user_or_404(user_id: str) -> tuple[Optional[User], Optional[tuple]]:
+    """Get user by ID or return 404 error response"""
+    user = User.objects(id=user_id).first()
+    if not user:
+        return None, (jsonify(success=False, message="User not found"), 404)
+    return user, None
 
 
 def find_question_in_test(test: Test, question_id: str):
@@ -203,3 +211,49 @@ def remove_question_from_test(test_id, question_id):
     test.save()
 
     return jsonify(success=True, message="Question removed from test successfully", data=test.to_json()), 200
+
+
+@tests_bp.route('/<string:test_id>/assign', methods=['POST'])
+@jwt_required()
+@role_required(UserRole.TEST_MANAGER)
+@require_fields('user_id')
+def assign_test_to_user(test_id):
+    test, error = get_test_or_404(test_id)
+    if error:
+        return error
+
+    json_data = request.get_json() or {}
+    user_id = json_data["user_id"]
+    user, error = get_user_or_404(user_id)
+    if error:
+        return error
+
+    if user.assigned_tests.filter(test_id=test.id).count() > 0:
+        return jsonify(success=False, message="Test already assigned to user"), 400
+
+    user.update(push__assigned_tests=TestAssignment(test_id=test.id))  # Atomic update
+
+    return jsonify(success=True, message="Test assigned to user successfully"), 200
+
+
+@tests_bp.route('/<string:test_id>/unassign', methods=['POST'])
+@jwt_required()
+@role_required(UserRole.TEST_MANAGER)
+@require_fields('user_id')
+def unassign_test_from_user(test_id):
+    test, error = get_test_or_404(test_id)
+    if error:
+        return error
+
+    json_data = request.get_json() or {}
+    user_id = json_data["user_id"]
+    user, error = get_user_or_404(user_id)
+    if error:
+        return error
+
+    if user.assigned_tests.filter(test_id=test.id).count() == 0:
+        return jsonify(success=False, message="Test is not assigned to user"), 400
+
+    user.update(pull__assigned_tests__test_id=test.id)
+
+    return jsonify(success=True, message="Test unassigned from user successfully"), 200

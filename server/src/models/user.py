@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from enum import Enum
 
-from mongoengine import Document, StringField, DateTimeField, EnumField
+from mongoengine import *
 
 
 class RegistrationRequestStatus(str, Enum):
@@ -16,6 +16,12 @@ class UserRole(str, Enum):
     TEST_MANAGER = "TEST_MANAGER"
 
 
+class TestAssignment(EmbeddedDocument):
+    test_id = ObjectIdField(required=True)
+    assigned_at = DateTimeField(default=datetime.now(timezone.utc))
+    attempts_made = ListField(DateTimeField(), default=[])
+
+
 class User(Document):
     username = StringField(required=True, unique=True)
     password_hash = StringField(required=True)
@@ -24,4 +30,4 @@ class User(Document):
                                             default=RegistrationRequestStatus.PENDING)
     role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
     created_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
-
+    assigned_tests = ListField(EmbeddedDocumentField(TestAssignment))
