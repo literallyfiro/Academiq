@@ -20,7 +20,8 @@ class User(Document):
     username = StringField(required=True, unique=True)
     password_hash = StringField(required=True)
     email = StringField(required=True, unique=True)
-    registration_request_status = EnumField(required=True, enum=RegistrationRequestStatus, default=RegistrationRequestStatus.PENDING)
+    registration_request_status = EnumField(required=True, enum=RegistrationRequestStatus,
+                                            default=RegistrationRequestStatus.PENDING)
     role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
     created_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
-    updated_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
+
