@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 from enum import Enum
+
+from bson import ObjectId
 from mongoengine import *
 
 from models.question import Question
@@ -26,5 +28,37 @@ class Test(Document):
     status = EnumField(TestStatus, default=TestStatus.DRAFT)
     questions = ListField(EmbeddedDocumentField(Question))
     settings = EmbeddedDocumentField(TestSettings, default=TestSettings)
-    created_at = DateTimeField(default=datetime.now(timezone.utc))
-    updated_at = DateTimeField(default=datetime.now(timezone.utc))
+    created_at = DateTimeField(default=datetime.utcnow)
+    updated_at = DateTimeField(default=datetime.utcnow)
+
+
+class TestAttemptStatus(str, Enum):
+    IN_PROGRESS = "IN_PROGRESS"
+    IN_REVIEW = "IN_REVIEW"
+    GRADED = "GRADED"
+    ABANDONED = "ABANDONED"
+
+
+class AnswerGrading(EmbeddedDocument):
+    is_graded = BooleanField(default=False)
+    is_correct = BooleanField(default=False)
+    score = FloatField(default=0.0)
+    feedback = StringField()
+
+
+class TestAnswer(EmbeddedDocument):
+    question_id = StringField(required=True)
+    response_data = DictField()
+    grading = EmbeddedDocumentField(AnswerGrading, default=AnswerGrading)
+
+
+class TestAttempt(EmbeddedDocument):
+    attempt_id = ObjectIdField(default=lambda: ObjectId(), required=True)
+    attempt_number = IntField(required=True)
+    start_time = DateTimeField(default=datetime.utcnow)
+    end_time = DateTimeField()
+    status = EnumField(TestAttemptStatus, default=TestAttemptStatus.IN_PROGRESS)
+    tab_switch_count = IntField(default=0)
+    answers = ListField(EmbeddedDocumentField(TestAnswer), default=[])
+    total_score = FloatField(default=0.0)
+    overall_feedback = StringField()
