@@ -179,9 +179,13 @@ def add_question_to_test(test_id):
         return error
 
     json_data = request.get_json() or {}
+    question_type = json_data.get("question_type")
 
     try:
-        question = create_question(json_data["question_type"], **json_data)
+        # Iterate over 'json_data' and pass all fields except 'question_type' to create_question
+        # Otherwise it will raise an unexpected keyword argument error
+        kwargs = {k: v for k, v in json_data.items() if k != "question_type"}
+        question = create_question(question_type, **kwargs)
     except ValueError as e:
         return jsonify(success=False, message=str(e)), 400
 
