@@ -1,3 +1,5 @@
+import re
+
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 
@@ -6,7 +8,7 @@ from models.user import User, RegistrationRequestStatus
 from password import hash_password, check_password
 
 auth_bp = Blueprint('auth', __name__)
-
+password_regex = r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$'
 
 @auth_bp.route('/register', methods=['POST'])
 @require_fields('username', 'email', 'password')
@@ -19,6 +21,12 @@ def register():
 
     if User.objects(email=email).first() or User.objects(username=username).first():
         return jsonify(success=False, message="Email or username already registered"), 409
+
+    if not re.match(password_regex, password):
+        return jsonify(
+            success=False,
+            message="Password must be at least 8 characters long, include uppercase and lowercase letters, a number, and a special character"
+        ), 400
 
     password_hash = hash_password(password)
     registration = User(
