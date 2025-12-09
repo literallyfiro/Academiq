@@ -1,5 +1,7 @@
 from enum import Enum
 from typing import Dict, Any
+
+from bson import ObjectId
 from mongoengine import *
 
 
@@ -17,6 +19,7 @@ class ValidationResult(EmbeddedDocument):
 class Question(EmbeddedDocument):
     meta = {'allow_inheritance': True}  # To enable polymorphism in MongoEngine
 
+    id = ObjectIdField(required=True, default=ObjectId)
     text = StringField(required=True)
     points = IntField(required=True, default=1, min_value=0)
     grading_mode = StringField(required=True, choices=[e.value for e in GradingMode], default=GradingMode.AUTO.value)
