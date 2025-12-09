@@ -27,6 +27,21 @@ def get_user_or_404(user_id: str) -> tuple[Optional[User], Optional[tuple]]:
     return user, None
 
 
+def get_user_by_email_or_404(user_email: str) -> tuple[Optional[User], Optional[tuple]]:
+    """Get user by Email or return 404 error response"""
+    user = User.objects(email=user_email).first()
+    if not user:
+        return None, (jsonify(success=False, message="User not found"), 404)
+    return user, None
+
+
+def check_test_status(test: Test) -> tuple[bool, Optional[tuple]]:
+    """Check if the test is published"""
+    if test.status == TestStatus.PUBLISHED:
+        return False, (jsonify(success=False, message="Cannot modify a published test"), 400)
+    return True, None
+
+
 def find_question_in_test(test: Test, question_id: str):
     """Find a question in a test by ID"""
     for question in test.questions:
@@ -88,6 +103,10 @@ def get_test(test_id):
 def update_test(test_id):
     test, error = get_test_or_404(test_id)
     if error:
+        return error
+
+    can_modify, error = check_test_status(test)
+    if not can_modify:
         return error
 
     json_data = request.get_json() or {}
@@ -155,6 +174,10 @@ def add_question_to_test(test_id):
     if error:
         return error
 
+    can_modify, error = check_test_status(test)
+    if not can_modify:
+        return error
+
     json_data = request.get_json() or {}
 
     try:
@@ -175,6 +198,10 @@ def add_question_to_test(test_id):
 def update_question_in_test(test_id, question_id):
     test, error = get_test_or_404(test_id)
     if error:
+        return error
+
+    can_modify, error = check_test_status(test)
+    if not can_modify:
         return error
 
     question = find_question_in_test(test, question_id)
@@ -200,6 +227,10 @@ def update_question_in_test(test_id, question_id):
 def remove_question_from_test(test_id, question_id):
     test, error = get_test_or_404(test_id)
     if error:
+        return error
+
+    can_modify, error = check_test_status(test)
+    if not can_modify:
         return error
 
     question = find_question_in_test(test, question_id)
