@@ -247,19 +247,19 @@ def remove_question_from_test(test_id, question_id):
 @tests_bp.route('/<string:test_id>/assign', methods=['POST'])
 @jwt_required()
 @role_required(UserRole.TEST_MANAGER)
-@require_fields('user_id')
+@require_fields('user_email')
 def assign_test_to_user(test_id):
     test, error = get_test_or_404(test_id)
     if error:
         return error
 
     json_data = request.get_json() or {}
-    user_id = json_data["user_id"]
-    user, error = get_user_or_404(user_id)
+    user_email = json_data["user_email"]
+    user, error = get_user_by_email_or_404(user_email)
     if error:
         return error
 
-    if user.assigned_tests.filter(test_id=test.id).count() > 0:
+    if any(str(a.test_id) == str(test.id) for a in user.assigned_tests):
         return jsonify(success=False, message="Test already assigned to user"), 400
 
     user.update(push__assigned_tests=TestAssignment(test_id=test.id))  # Atomic update
