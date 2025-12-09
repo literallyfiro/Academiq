@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from enum import Enum
 
 from mongoengine import *
 
-from models.test import TestAttempt
+from models.test import TestAssignment
 
 
 class RegistrationRequestStatus(str, Enum):
@@ -18,19 +18,6 @@ class UserRole(str, Enum):
     TEST_MANAGER = "TEST_MANAGER"
 
 
-class TestAssignment(Document):
-    test_id = ObjectIdField(required=True)
-    assigned_at = DateTimeField(default=datetime.utcnow)
-    attempts_made = ListField(EmbeddedDocumentField(TestAttempt), default=[])
-    due_date = DateTimeField(null=True)
-
-    meta = {
-        'indexes': [
-            ('test_id', 'assigned_at')
-        ]
-    }
-
-
 class User(Document):
     username = StringField(required=True, unique=True)
     password_hash = StringField(required=True)
@@ -39,7 +26,7 @@ class User(Document):
                                             default=RegistrationRequestStatus.PENDING)
     role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
     created_at = DateTimeField(required=True, default=datetime.utcnow)
-    assigned_tests = ListField(ReferenceField(TestAssignment))
+    assigned_tests = ListField(EmbeddedDocumentField(TestAssignment), default=[])
 
     def to_dict(self):
         return {
