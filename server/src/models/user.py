@@ -3,6 +3,8 @@ from enum import Enum
 
 from mongoengine import *
 
+from models.test import TestAttempt
+
 
 class RegistrationRequestStatus(str, Enum):
     PENDING = "PENDING"
@@ -16,10 +18,17 @@ class UserRole(str, Enum):
     TEST_MANAGER = "TEST_MANAGER"
 
 
-class TestAssignment(EmbeddedDocument):
+class TestAssignment(Document):
     test_id = ObjectIdField(required=True)
-    assigned_at = DateTimeField(default=datetime.now(timezone.utc))
-    attempts_made = ListField(DateTimeField(), default=[])
+    assigned_at = DateTimeField(default=datetime.utcnow)
+    attempts_made = ListField(EmbeddedDocumentField(TestAttempt), default=[])
+    due_date = DateTimeField(null=True)
+
+    meta = {
+        'indexes': [
+            ('test_id', 'assigned_at')
+        ]
+    }
 
 
 class User(Document):
@@ -29,8 +38,8 @@ class User(Document):
     registration_request_status = EnumField(required=True, enum=RegistrationRequestStatus,
                                             default=RegistrationRequestStatus.PENDING)
     role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
-    created_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
-    assigned_tests = ListField(EmbeddedDocumentField(TestAssignment))
+    created_at = DateTimeField(required=True, default=datetime.utcnow)
+    assigned_tests = ListField(ReferenceField(TestAssignment))
 
     def to_dict(self):
         return {
