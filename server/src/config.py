@@ -27,3 +27,5 @@ class Config:
 
     DEBUG = bool(os.environ.get('DEBUG', False))
     PORT = int(os.environ.get('PORT', 5000))
+
+    TEST_USERS_ENABLED = bool(os.environ.get('TEST_USERS_ENABLED', True))
