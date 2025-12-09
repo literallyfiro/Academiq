@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask
 from flask_jwt_extended import JWTManager
 from config import Config
@@ -6,8 +8,15 @@ from mongoengine import connect
 from models.user import User, RegistrationRequestStatus, UserRole
 from routes import register_blueprints
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 def create_app(config_class=Config):
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(BASE_DIR, "templates"),
+        static_folder=os.path.join(BASE_DIR, "static")
+    )
+
     app.config.from_object(config_class)
 
     JWTManager(app)
