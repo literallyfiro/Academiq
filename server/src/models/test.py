@@ -62,3 +62,17 @@ class TestAttempt(EmbeddedDocument):
     answers = ListField(EmbeddedDocumentField(TestAnswer), default=[])
     total_score = FloatField(default=0.0)
     overall_feedback = StringField()
+
+
+class TestAssignment(EmbeddedDocument):
+    id = ObjectIdField(required=True, default=ObjectId)
+    test_id = ObjectIdField(required=True)
+    assigned_at = DateTimeField(default=datetime.utcnow)
+    attempts_made = ListField(EmbeddedDocumentField(TestAttempt), default=[])
+    due_date = DateTimeField(null=True)
+
+    meta = {
+        'indexes': [
+            ('test_id', 'assigned_at')
+        ]
+    }
