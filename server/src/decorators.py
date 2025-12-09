@@ -27,7 +27,13 @@ def role_required(role: UserRole):
             current_user_id = get_jwt_identity()
 
             user = User.objects(id=current_user_id).first()
-            if not user or user.role != role:
+            if not user:
+                return {"msg": "User not found"}, 404
+
+            if user.role == UserRole.ADMIN:
+                return fn(*args, **kwargs)
+
+            if user.role != role:
                 return {"msg": "You do not access to this!"}, 403
 
             return fn(*args, **kwargs)
