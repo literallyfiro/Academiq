@@ -45,3 +45,9 @@ class User(Document):
                 for assignment in self.assigned_tests
             ]
         }
+
+    def get_assigned_test(self, assignment_id):
+        for assignment in self.assigned_tests:
+            if str(assignment.id) == str(assignment_id):
+                return assignment
+        return None

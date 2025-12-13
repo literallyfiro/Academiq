@@ -31,6 +31,13 @@ class Test(Document):
     created_at = DateTimeField(default=datetime.utcnow)
     updated_at = DateTimeField(default=datetime.utcnow)
 
+    def find_question(self, question_id: str):
+        """Find a question in a test by ID"""
+        for question in self.questions:
+            if str(question.id) == question_id:
+                return question
+        return None
+
 
 class TestAttemptStatus(str, Enum):
     IN_PROGRESS = "IN_PROGRESS"
@@ -63,6 +70,12 @@ class TestAttempt(EmbeddedDocument):
     total_score = FloatField(default=0.0)
     overall_feedback = StringField()
 
+    def get_question_answer(self, question_id: str):
+        for answer in self.answers:
+            if answer.question_id == question_id:
+                return answer
+        return None
+
 
 class TestAssignment(EmbeddedDocument):
     id = ObjectIdField(required=True, default=ObjectId)
@@ -76,3 +89,9 @@ class TestAssignment(EmbeddedDocument):
             ('test_id', 'assigned_at')
         ]
     }
+
+    def get_attempt(self, attempt_id: str):
+        for attempt in self.attempts_made:
+            if str(attempt.attempt_id) == str(attempt_id):
+                return attempt
+        return None
