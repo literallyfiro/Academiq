@@ -61,6 +61,11 @@ def start_test_attempt(assignment_id: str):
     if not test:
         return jsonify(success=False, message="Test not found or not published"), 404
 
+    # Check if already an active attempt
+    for attempt in assignment.attempts_made:
+        if attempt.status == TestAttemptStatus.IN_PROGRESS:
+            return jsonify(success=False, message="An active test attempt is already in progress"), 400
+
     settings: TestSettings = test.settings
 
     # Check attempt limit
