@@ -38,9 +38,11 @@ class User(Document):
             'created_at': self.created_at.isoformat(),
             'assigned_tests': [
                 {
+                    'id': str(assignment.id),
                     'test_id': str(assignment.test_id),
                     'assigned_at': assignment.assigned_at.isoformat(),
-                    'attempts_made': [attempt.isoformat() for attempt in assignment.attempts_made]
+                    'attempts_made': [attempt.isoformat() for attempt in assignment.attempts_made],
+                    'due_date': assignment.due_date.isoformat() if assignment.due_date else None
                 }
                 for assignment in self.assigned_tests
             ]
