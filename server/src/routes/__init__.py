@@ -25,3 +25,7 @@ def register_blueprints(app):
     @app.route("/register", endpoint="register")
     def register():
         return render_template("auth/register.html")
+
+    @app.route("/dashboard")
+    def dashboard():
+        return render_template("dashboard/dashboard.html")
