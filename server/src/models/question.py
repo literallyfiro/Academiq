@@ -32,6 +32,15 @@ class Question(EmbeddedDocument):
         """Override in subclasses to implement validation logic"""
         raise NotImplementedError(f"{self.__class__.__name__} must implement validate_answer")
 
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": str(self.id),
+            "text": self.text,
+            "points": self.points,
+            "grading_mode": self.grading_mode,
+            "type": self.__class__.__name__
+        }
+
 
 class MultiChoiceQuestion(Question):
     options = ListField(StringField(), required=True)
