@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – AcademIQ{% endblock %}
+
+{% block content %}
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm sticky-top">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold text-primary ms-3" href="https://localhost">AcademIQ</a>
+
+        <span class="navbar-text me-auto ms-3 d-none d-sm-block">
+            <i class="bi bi-person-badge me-1"></i> Role: <span class="fw-semibold">{{ user_data.role }}</span>
+        </span>
+
+        <div class="d-flex order-lg-last">
+            {% if user_data.role == 'ADMIN' %}
+            <a href="https://localhost" class="btn btn-outline-danger me-2 fw-semibold">
+                <i class="bi bi-gear-fill me-1"></i> Admin Panel
+            </a>
+            {% endif %}
+
+            {% if user_data.role == 'TEST_MANAGER' or user_data.role == 'ADMIN' %}
+            <a href="https://localhost" class="btn btn-success me-2 fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Create New Test
+            </a>
+            {% endif %}
+
+            <div class="dropdown">
+                <button class="btn btn-dark dropdown-toggle" type="button" id="profileDropdown"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-person-circle"></i> Profile
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                    <li><a class="dropdown-item" href="https://localhost"><i class="bi bi-person me-2"></i> My
+                        Profile</a></li>
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    <li>
+                        <button class="dropdown-item text-danger fw-semibold" id="logoutButton"><i
+                                class="bi bi-box-arrow-right me-2"></i> Logout
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    {% if user_data.registration_request_status != 'APPROVED' %}
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="alert alert-warning text-center rounded-4 p-4 shadow-sm mt-4" role="alert">
+                <h4 class="alert-heading fw-bold">Registration Status: {{ user_data.registration_request_status }}</h4>
+                {% if user_data.registration_request_status == 'PENDING' %}
+                <p class="mb-0">Your account is currently awaiting admin approval. You will gain full access once
+                    approved.</p>
+                {% else %}
+                <p class="mb-0">Your registration request was rejected. Please contact support for more details.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+
+    <h1 class="mb-4 display-6 fw-bold">
+        Welcome, {{ user_data.username }}!
+    </h1>
+
+    <div class="mb-5">
+        {{ user_content(user_data) }}
+    </div>
+
+    {% if user_data.role == 'TEST_MANAGER' or user_data.role == 'ADMIN' %}
+    <h2 class="fw-bold mb-3 border-bottom pb-2">Test Management</h2>
+    {{ test_manager_content(user_data) }}
+    {% endif %}
+
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script>
+    document.getElementById('logoutButton').addEventListener('click', () => {
+        // Clear tokens and cached user data
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user');
+
+        api.auth.logout()
+            .then(() => {
+                window.location.href = "{{ url_for('login') }}";
+            })
+            .catch(err => {
+                console.error('Error during logout:', err);
+            });
+    });
+</script>
+{% endblock %}
+
+{% macro test_manager_content(user_data) %}
+<div class="card rounded-4 shadow-sm p-4 mb-5">
+    <h3 class="fw-bold mb-3">My Created Tests</h3>
+    <p class="text-muted">Quick access to tests you manage. Click <strong>Create New Test</strong> in the top bar to start.</p>
+    <ul class="list-group list-group-flush">
+<!--        TODO actual list -->
+        <li class="list-group-item text-center py-2">
+            <a href="https://localhost" class="text-primary text-decoration-none fw-semibold">View All Created Tests</a>
+        </li>
+    </ul>
+</div>
+{% endmacro %}
+
+
+{% macro user_content(user_data) %}
+<h3 class="fw-bold mb-4">Your Assigned Tests</h3>
+
+{% if user_data.assigned_tests %}
+<div class="row">
+    {% for test in user_data.assigned_tests %}
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card test-card rounded-4 shadow-sm border-0">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-2 text-primary">Assigned Test (ID: {{ test.test_id[:8] }}...)</h5>
+                <p class="card-text text-muted mb-2"><i class="bi bi-calendar me-1"></i> Assigned: {{ test.assigned_at |
+                    default('N/A') | replace('T', ' ') | truncate(16, True) }}</p>
+
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="text-sm fw-semibold">Attempts: {{ test.attempts_made | length }} / {{ 1 }}</span>
+
+                    {% if test.attempts_made | length < 1 %}
+                    <a href="https://localhost" class="btn btn-primary btn-sm fw-semibold">Start Test</a>
+                    {% else %}
+                    <span class="badge bg-secondary py-2 px-3 fw-semibold">Completed</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info text-center rounded-4 p-4">
+    <h4 class="alert-heading fw-bold">No Tests Assigned Yet</h4>
+    <p class="mb-0">Check back later or contact your test manager.</p>
+</div>
+{% endif %}
+{% endmacro %}

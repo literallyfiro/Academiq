@@ -47,6 +47,12 @@ const api = {
             });
         },
 
+        async logout() {
+            return api.request("/users/logout", {
+                method: "POST",
+            });
+        },
+
         async getCurrentUser() {
             return api.request("/users/me");
         },

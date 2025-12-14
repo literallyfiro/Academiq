@@ -1,6 +1,6 @@
 import re
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 
 from decorators import require_fields
@@ -9,6 +9,7 @@ from password import hash_password, check_password
 
 auth_bp = Blueprint('auth', __name__)
 password_regex = r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$'
+
 
 @auth_bp.route('/register', methods=['POST'])
 @require_fields('username', 'email', 'password')
@@ -67,6 +68,8 @@ def login():
     access_token = create_access_token(identity=str(user.id))
     refresh_token = create_refresh_token(identity=str(user.id))
 
+    session['user_id'] = str(user.id)
+
     return jsonify(
         success=True,
         message="Login successful",
@@ -75,6 +78,15 @@ def login():
             "refresh_token": refresh_token
         }
     ), 200
+
+
+@auth_bp.route('/logout', methods=['POST'])
+def logout():
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify(success=False, message="No user is currently logged in"), 400
+    session.pop('user_id', None)
+    return jsonify(success=True, message="Logout successful"), 200
 
 
 @auth_bp.route('/me', methods=['GET'])
