@@ -62,6 +62,7 @@ class TestAnswer(EmbeddedDocument):
 class TestAttempt(EmbeddedDocument):
     attempt_id = ObjectIdField(default=lambda: ObjectId(), required=True)
     attempt_number = IntField(required=True)
+    assignment_id = ObjectIdField(required=True)
     start_time = DateTimeField(default=datetime.utcnow)
     end_time = DateTimeField()
     status = EnumField(TestAttemptStatus, default=TestAttemptStatus.IN_PROGRESS)
