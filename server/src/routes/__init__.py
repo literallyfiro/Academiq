@@ -1,4 +1,6 @@
-from flask import render_template
+from flask import render_template, session, redirect, url_for
+
+from models.user import User
 
 
 def register_blueprints(app):
@@ -28,4 +30,15 @@ def register_blueprints(app):
 
     @app.route("/dashboard")
     def dashboard():
-        return render_template("dashboard/dashboard.html")
+        current_user_id = session.get('user_id')
+
+        if not current_user_id:
+            return redirect(url_for('login'))
+
+        user = User.objects(id=current_user_id).first()
+
+        if not user:
+            session.pop('user_id', None)
+            return redirect(url_for('login'))
+
+        return render_template("dashboard/dashboard.html", user_data=user)
