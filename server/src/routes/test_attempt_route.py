@@ -1,9 +1,12 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required, create_access_token, get_jwt
 
+from datetime import datetime, timezone, timedelta
+from bson.objectid import ObjectId
+
 from decorators import attempt_token_required, require_fields
 from models.question import GradingMode
-from models.test import *
+from models.test import TestAttempt, TestAttemptStatus, TestAnswer, AnswerGrading, Test, TestStatus, TestSettings
 from redis_client import redis_client
 from commands.grading_command import AutoGradeCommand
 from route_utils import get_user_or_404
@@ -13,12 +16,16 @@ test_attempt_bp = Blueprint('test_attempts', __name__)
 
 def convert_attempt_to_embedded(redis_data: dict, assignment_id: str, attempt_number: int) -> TestAttempt:
     """Convert Redis attempt data to MongoDB TestAttempt embedded document"""
+
+    end_time_str = redis_data.get('end_time')
+    end_time = datetime.fromisoformat(end_time_str).replace(tzinfo=timezone.utc) if end_time_str else None
+
     attempt = TestAttempt(
         attempt_id=ObjectId(redis_data['attempt_id']),
         assignment_id=assignment_id,
         attempt_number=attempt_number,
-        start_time=datetime.fromisoformat(redis_data['start_time']),
-        end_time=datetime.fromisoformat(redis_data['end_time']) if redis_data.get('end_time') else None,
+        start_time=datetime.fromisoformat(redis_data['start_time']).replace(tzinfo=timezone.utc),
+        end_time=end_time,
         status=TestAttemptStatus(redis_data['status']),
         tab_switch_count=redis_data.get('tab_switch_count', 0),
         answers=[],
@@ -61,34 +68,32 @@ def start_test_attempt(assignment_id: str):
     if not test:
         return jsonify(success=False, message="Test not found or not published"), 404
 
-    # Check if already an active attempt
-    for attempt in assignment.attempts_made:
-        if attempt.status == TestAttemptStatus.IN_PROGRESS:
-            return jsonify(success=False, message="An active test attempt is already in progress"), 400
+    active_attempt = redis_client.get_active_attempt(user_id)
+    if active_attempt:
+        return jsonify(
+            success=False,
+            message="An active test attempt session already exists",
+            data={"attempt_id": active_attempt['attempt_id']}
+        ), 400
 
     settings: TestSettings = test.settings
+    now = datetime.now(timezone.utc)
 
-    # Check attempt limit
     if len(assignment.attempts_made) >= settings.max_attempts:
         return jsonify(success=False, message="Maximum number of attempts reached"), 400
 
-    # Check due date
-    if assignment.due_date and assignment.due_date < datetime.now(timezone.utc):
-        return jsonify(success=False, message="Test assignment is past due date"), 400
-
-    now = datetime.now(timezone.utc)
-
     # Calculate expiration time
     if settings.total_time_seconds > 0:
-        from datetime import timedelta
         delta = timedelta(seconds=settings.total_time_seconds)
+    elif assignment.due_date:
+        delta = assignment.due_date - now
     else:
-        # Use due date or default to 24 hours
-        if assignment.due_date:
-            delta = assignment.due_date - now
-        else:
-            from datetime import timedelta
-            delta = timedelta(hours=24)
+        delta = timedelta(days=1)
+
+    ttl_seconds = int(delta.total_seconds())
+
+    if ttl_seconds <= 0:
+        return jsonify(success=False, message="Test assignment is past due date or expiration time is zero."), 400
 
     new_attempt_id = str(ObjectId())
 
@@ -100,13 +105,12 @@ def start_test_attempt(assignment_id: str):
         'attempt_number': len(assignment.attempts_made) + 1,
         'start_time': now.isoformat(),
         'status': TestAttemptStatus.IN_PROGRESS.value,
-        'tab_switch_count': 0,
+        'questions': [q.to_dict() for q in test.questions],
         'answers': []
     }
 
-    redis_client.save_attempt(new_attempt_id, attempt_data, ttl=int(delta.total_seconds()))
+    redis_client.save_attempt(new_attempt_id, attempt_data, ttl=ttl_seconds)
 
-    # Create JWT token for attempt session
     token = create_access_token(
         identity=str(user_id),
         expires_delta=delta,
@@ -123,7 +127,7 @@ def start_test_attempt(assignment_id: str):
         data={
             "attempt_token": token,
             "attempt_id": new_attempt_id,
-            "expires_in": delta.total_seconds()
+            "expires_in": ttl_seconds
         }
     ), 200
 
@@ -140,15 +144,17 @@ def submit_single_answer(assignment_id: str):
 
     claims = get_jwt()
     attempt_id = claims.get("attempt_id")
+    token_assignment_id = claims.get("assignment_id")
+    if token_assignment_id != assignment_id:
+        return jsonify(success=False, message="Assignment ID mismatch between URL and session token."), 400
 
     attempt = redis_client.get_attempt(attempt_id)
     if not attempt:
-        return jsonify(success=False, message="Active attempt session not found"), 404
+        return jsonify(success=False, message="Active attempt session not found or expired"), 404
 
     if attempt['status'] != TestAttemptStatus.IN_PROGRESS.value:
         return jsonify(success=False, message="Test is not in progress"), 400
 
-    # Verify assignment belongs to user
     user, error = get_user_or_404(user_id)
     if error:
         return error
@@ -157,14 +163,15 @@ def submit_single_answer(assignment_id: str):
     if not assignment:
         return jsonify(success=False, message="Assignment not found"), 404
 
-    # Validate question exists in test
     test = Test.objects(id=assignment.test_id).first()
     question_def = test.find_question(question_id=question_id)
 
     if not question_def:
         return jsonify(success=False, message="Question not found in test"), 404
 
-    redis_client.save_answer(attempt_id, question_id, response_data)
+    if not redis_client.save_answer(attempt_id, question_id, response_data):
+        return jsonify(success=False,
+                       message="Failed to save answer, attempt may have expired or data integrity issue."), 500
 
     return jsonify(success=True, message="Answer saved"), 200
 
@@ -176,10 +183,13 @@ def submit_test(assignment_id: str):
     user_id = get_jwt_identity()
     claims = get_jwt()
     attempt_id = claims.get("attempt_id")
+    token_assignment_id = claims.get("assignment_id")
+    if token_assignment_id != assignment_id:
+        return jsonify(success=False, message="Assignment ID mismatch between URL and session token."), 400
 
     attempt = redis_client.get_attempt(attempt_id)
     if not attempt:
-        return jsonify(success=False, message="Active attempt session not found"), 404
+        return jsonify(success=False, message="Active attempt session not found or expired"), 404
 
     if attempt['status'] != TestAttemptStatus.IN_PROGRESS.value:
         return jsonify(success=False, message="Attempt already finalized"), 400
@@ -196,9 +206,8 @@ def submit_test(assignment_id: str):
 
     total_score = 0.0
     requires_manual_review = False
-
-    # Process answers with grading
     graded_answers = []
+
     for ans_data in attempt.get('answers', []):
         question_id = ans_data['question_id']
         q_def = test.find_question(question_id=question_id)
@@ -215,17 +224,18 @@ def submit_test(assignment_id: str):
             requires_manual_review = True
             answer.grading.is_graded = False
         else:
+            # Auto-grading
             if q_def.supports_auto_grading():
                 command = AutoGradeCommand(q_def, answer)
                 command.execute()
                 total_score += answer.grading.score
             else:
+                # Question type exists, but doesn't support auto-grading
                 requires_manual_review = True
                 answer.grading.is_graded = False
 
         graded_answers.append(answer)
 
-    # Update Redis attempt status
     attempt['end_time'] = datetime.now(timezone.utc).isoformat()
     attempt['total_score'] = total_score
 
@@ -234,7 +244,6 @@ def submit_test(assignment_id: str):
     else:
         attempt['status'] = TestAttemptStatus.GRADED.value
 
-    # Convert answers to dicts for Redis storage
     attempt['answers'] = [
         {
             'question_id': ans.question_id,
@@ -251,32 +260,34 @@ def submit_test(assignment_id: str):
 
     redis_client.save_attempt(attempt_id, attempt)
 
-    test_attempt = convert_attempt_to_embedded(attempt, assignment_id, len(assignment.attempts_made) + 1)
-    assignment.attempts_made.append(test_attempt)
-    user.save()
+    try:
+        test_attempt = convert_attempt_to_embedded(attempt, assignment_id, len(assignment.attempts_made) + 1)
+        assignment.attempts_made.append(test_attempt)
+        user.save()
 
-    redis_client.delete_attempt(attempt_id)
+        redis_client.delete_attempt(attempt_id)
+
+    except Exception as e:
+        print(f"Error saving test attempt to database: {e}")
+        return jsonify(success=False,
+                       message="Test submission failed on database save (persistence error). Contact support."), 500
 
     return jsonify(
         success=True,
         message="Test submitted successfully",
         data={
             "status": test_attempt.status.value,
-            "final_score": total_score if not requires_manual_review else None,
             "requires_manual_review": requires_manual_review
         }
     ), 200
 
 
-@test_attempt_bp.route('/attempts/<string:assignment_id>/abandon', methods=['POST'])
+@test_attempt_bp.route('/attempts/abandon', methods=['POST'])
 @jwt_required()
-@attempt_token_required()
-def abandon_test(assignment_id: str):
+def abandon_active_test():
     user_id = get_jwt_identity()
-    claims = get_jwt()
-    attempt_id = claims.get("attempt_id")
 
-    attempt = redis_client.get_attempt(attempt_id)
+    attempt = redis_client.get_active_attempt(user_id)
     if not attempt:
         return jsonify(success=False, message="Active attempt session not found"), 404
 
@@ -287,19 +298,26 @@ def abandon_test(assignment_id: str):
     if error:
         return error
 
+    assignment_id = attempt['assignment_id']
+    attempt_id = attempt['attempt_id']
+
     assignment = user.get_assigned_test(assignment_id=assignment_id)
     if not assignment:
         return jsonify(success=False, message="Assignment not found"), 404
 
-    # Update attempt status
     attempt['status'] = TestAttemptStatus.ABANDONED.value
     attempt['end_time'] = datetime.now(timezone.utc).isoformat()
+    # No need to save to redis here, as we immediately save to MongoDB below
 
-    test_attempt = convert_attempt_to_embedded(attempt, assignment_id, len(assignment.attempts_made) + 1)
-    assignment.attempts_made.append(test_attempt)
-    user.save()
+    try:
+        test_attempt = convert_attempt_to_embedded(attempt, assignment_id, len(assignment.attempts_made) + 1)
+        assignment.attempts_made.append(test_attempt)
+        user.save()
 
-    redis_client.delete_attempt(attempt_id)
+        redis_client.delete_attempt(attempt_id)
+    except Exception as e:
+        print(f"Error finalizing abandonment: {e}")
+        return jsonify(success=False, message="Failed to finalize abandonment due to persistence error."), 500
 
     return jsonify(success=True, message="Test abandoned"), 200
 
