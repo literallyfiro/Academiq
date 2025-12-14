@@ -324,13 +324,11 @@ def abandon_active_test():
 
 @test_attempt_bp.route('/attempts/current', methods=['GET'])
 @jwt_required()
-@attempt_token_required()
 def get_current_attempt():
-    claims = get_jwt()
-    attempt_id = claims.get("attempt_id")
-
-    attempt = redis_client.get_attempt(attempt_id)
+    attempt = redis_client.get_active_attempt(get_jwt_identity())
     if not attempt:
         return jsonify(success=False, message="Active attempt session not found"), 404
 
-    return jsonify(success=True, data=attempt), 200
+    response_data = {k: v for k, v in attempt.items() if k != 'questions'}
+
+    return jsonify(success=True, data=response_data), 200
