@@ -57,9 +57,33 @@ const api = {
             return api.request("/auth/me");
         },
     },
+
+    admin: {
+        /**
+         * @typedef {Object} RegistrationRequest
+         *
+         * @property {boolean} success
+         * @property {{ id: string, username: string, email: string, created_at: string }} data[]
+         */
+        async getRegistrationRequests() {
+            return api.request("/registration-requests");
+        },
+
+        async approveRegistrationRequest(userId) {
+            return api.request(`/registration-requests/${userId}/approve`, {
+                method: "POST",
+            });
+        },
+
+        async rejectRegistrationRequest(userId) {
+            return api.request(`/registration-requests/${userId}/reject`, {
+                method: "POST",
+            });
+        }
+    }
 };
 
-function showAlert(container, message, type) {
+function showAlert(container, message, type, timeout = 10000) {
     // Clear the container before adding a new alert
     container.innerHTML = '';
 
@@ -68,12 +92,9 @@ function showAlert(container, message, type) {
     alertElement.textContent = message;
     container.appendChild(alertElement);
 
-    // Only set a timeout for error/danger alerts
-    if (type === "danger") {
-        setTimeout(() => {
-            if (container.contains(alertElement)) {
-                container.removeChild(alertElement);
-            }
-        }, 10000);
-    }
+    setTimeout(() => {
+        if (container.contains(alertElement)) {
+            container.removeChild(alertElement);
+        }
+    }, timeout);
 }
