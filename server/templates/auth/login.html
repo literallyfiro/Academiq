@@ -33,7 +33,7 @@
 
                 <p class="text-center mt-4 mb-0 text-muted">
                     Don't have an account?
-                    <a href="{{ url_for('register') }}" class="text-decoration-none text-primary fw-semibold">Create new
+                    <a href="{{ url_for('web.register') }}" class="text-decoration-none text-primary fw-semibold">Create new
                         account</a>
                 </p>
             </div>
@@ -46,7 +46,7 @@
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
 
 <script>
-    const DASHBOARD_URL = "{{ url_for('dashboard') }}";
+    const DASHBOARD_URL = "{{ url_for('web.dashboard') }}";
 </script>
 
 <script src="{{ url_for('static', filename='js/login.js') }}"></script>

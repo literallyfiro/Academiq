@@ -93,7 +93,7 @@
 
         api.auth.logout()
             .then(() => {
-                window.location.href = "{{ url_for('login') }}";
+                window.location.href = "{{ url_for('web.login') }}";
             })
             .catch(err => {
                 console.error('Error during logout:', err);
