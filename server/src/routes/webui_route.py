@@ -34,3 +34,18 @@ def dashboard():
         return redirect(url_for('web.login'))
 
     return render_template("dashboard/dashboard.html", user_data=user)
+
+
+@web_bp.route("/dashboard/admin")
+def admin_dashboard():
+    current_user_id = session.get('user_id')
+
+    if not current_user_id:
+        return redirect(url_for('web.dashboard'))
+
+    user = User.objects(id=current_user_id).first()
+
+    if not user or user.role != 'ADMIN':
+        return redirect(url_for('web.dashboard'))
+
+    return render_template("dashboard/admin_console.html", user_data=user)
