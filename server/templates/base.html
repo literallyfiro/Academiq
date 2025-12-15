@@ -16,5 +16,11 @@
 {% block scripts %}{% endblock %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const DASHBOARD_URL = "{{ url_for('web.dashboard') }}";
+    const LOGIN_URL = "{{ url_for('web.login') }}";
+</script>
+
 </body>
 </html>
