@@ -1,51 +1,11 @@
 {% extends "base.html" %}
+{% import 'macros/nav_macros.html' as nav %}
 
 {% block title %}Dashboard – AcademIQ{% endblock %}
 
 {% block content %}
 
-<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm sticky-top">
-    <div class="container-fluid">
-        <a class="navbar-brand fw-bold text-primary ms-3" href="https://localhost">AcademIQ</a>
-
-        <span class="navbar-text me-auto ms-3 d-none d-sm-block">
-            <i class="bi bi-person-badge me-1"></i> Role: <span class="fw-semibold">{{ user_data.role }}</span>
-        </span>
-
-        <div class="d-flex order-lg-last">
-            {% if user_data.role == 'ADMIN' %}
-            <a href="https://localhost" class="btn btn-outline-danger me-2 fw-semibold">
-                <i class="bi bi-gear-fill me-1"></i> Admin Panel
-            </a>
-            {% endif %}
-
-            {% if user_data.role == 'TEST_MANAGER' or user_data.role == 'ADMIN' %}
-            <a href="https://localhost" class="btn btn-success me-2 fw-semibold">
-                <i class="bi bi-plus-circle me-1"></i> Create New Test
-            </a>
-            {% endif %}
-
-            <div class="dropdown">
-                <button class="btn btn-dark dropdown-toggle" type="button" id="profileDropdown"
-                        data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-person-circle"></i> Profile
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
-                    <li><a class="dropdown-item" href="https://localhost"><i class="bi bi-person me-2"></i> My
-                        Profile</a></li>
-                    <li>
-                        <hr class="dropdown-divider">
-                    </li>
-                    <li>
-                        <button class="dropdown-item text-danger fw-semibold" id="logoutButton"><i
-                                class="bi bi-box-arrow-right me-2"></i> Logout
-                        </button>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</nav>
+{{ nav.render_navbar(user_data=user_data) }}
 
 <div class="container py-5">
 
@@ -84,30 +44,16 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script>
-    document.getElementById('logoutButton').addEventListener('click', () => {
-        // Clear tokens and cached user data
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-
-        api.auth.logout()
-            .then(() => {
-                window.location.href = "{{ url_for('web.login') }}";
-            })
-            .catch(err => {
-                console.error('Error during logout:', err);
-            });
-    });
-</script>
+<script src="{{ url_for('static', filename='js/shared_events.js') }}"></script>
 {% endblock %}
 
 {% macro test_manager_content(user_data) %}
 <div class="card rounded-4 shadow-sm p-4 mb-5">
     <h3 class="fw-bold mb-3">My Created Tests</h3>
-    <p class="text-muted">Quick access to tests you manage. Click <strong>Create New Test</strong> in the top bar to start.</p>
+    <p class="text-muted">Quick access to tests you manage. Click <strong>Create New Test</strong> in the top bar to
+        start.</p>
     <ul class="list-group list-group-flush">
-<!--        TODO actual list -->
+        <!--        TODO actual list -->
         <li class="list-group-item text-center py-2">
             <a href="https://localhost" class="text-primary text-decoration-none fw-semibold">View All Created Tests</a>
         </li>
