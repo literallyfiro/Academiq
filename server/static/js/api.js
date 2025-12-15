@@ -11,7 +11,7 @@ const api = {
             headers["Authorization"] = `Bearer ${token}`;
         }
 
-        const response = await fetch(endpoint, {
+        const response = await fetch(`/api${endpoint}`, {
             ...options,
             headers,
         });
@@ -27,7 +27,7 @@ const api = {
 
     auth: {
         async register(username, email, password) {
-            return api.request("/users/register", {
+            return api.request("/auth/register", {
                 method: "POST",
                 skipAuth: true,
                 body: JSON.stringify({username, email, password}),
@@ -40,7 +40,7 @@ const api = {
          * @property {{ access_token: string, refresh_token: string }} data
          */
         async login(email, password) {
-            return api.request("/users/login", {
+            return api.request("/auth/login", {
                 method: "POST",
                 skipAuth: true,
                 body: JSON.stringify({email, password}),
@@ -48,13 +48,13 @@ const api = {
         },
 
         async logout() {
-            return api.request("/users/logout", {
+            return api.request("/auth/logout", {
                 method: "POST",
             });
         },
 
         async getCurrentUser() {
-            return api.request("/users/me");
+            return api.request("/auth/me");
         },
     },
 };
