@@ -323,7 +323,8 @@ def abandon_active_test():
     # No need to save to redis here, as we immediately save to MongoDB below
 
     try:
-        test_attempt = convert_attempt_to_embedded(attempt, assignment_id, len(assignment.attempts_made) + 1)
+        attempt_number = attempt.get('attempt_number')
+        test_attempt = convert_attempt_to_embedded(attempt, assignment_id, attempt_number)
         assignment.attempts_made.append(test_attempt)
         user.save()
 
