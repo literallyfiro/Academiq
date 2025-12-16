@@ -62,7 +62,7 @@ def grade_answer(user_id: str, assignment_id: str, attempt_id: str):
         return jsonify(success=False, message=error), 404
 
     test = Test.objects(id=assignment.test_id).first()
-    question_def = next((q for q in test.questions if str(q.id) == question_id), None)
+    question_def = test.find_question(question_id)
 
     if question_def and points_awarded > question_def.points:
         return jsonify(
@@ -143,7 +143,7 @@ def get_attempt_for_review(user_id: str, assignment_id: str, attempt_id: str):
 
     answers_data = []
     for answer in attempt.answers:
-        question_def = next((q for q in test.questions if str(q.id) == answer.question_id), None)
+        question_def = test.find_question(answer.question_id)
 
         answers_data.append({
             'question_id': answer.question_id,
