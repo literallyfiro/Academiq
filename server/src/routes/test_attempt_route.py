@@ -22,7 +22,7 @@ def convert_attempt_to_embedded(redis_data: dict, assignment_id: str, attempt_nu
 
     attempt = TestAttempt(
         attempt_id=ObjectId(redis_data['attempt_id']),
-        assignment_id=assignment_id,
+        assignment_id=ObjectId(assignment_id),
         attempt_number=attempt_number,
         start_time=datetime.fromisoformat(redis_data['start_time']).replace(tzinfo=timezone.utc),
         end_time=end_time,
