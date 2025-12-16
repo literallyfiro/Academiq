@@ -180,20 +180,24 @@ def submit_single_answer(assignment_id: str):
     return jsonify(success=True, message="Answer saved"), 200
 
 
-@test_attempt_bp.route('/attempts/<string:assignment_id>/submit', methods=['POST'])
+@test_attempt_bp.route('/attempts/<string:attempt_id>/submit', methods=['POST'])
 @jwt_required()
 @attempt_token_required()
-def submit_test(assignment_id: str):
+def submit_test(attempt_id: str):
     user_id = get_jwt_identity()
     claims = get_jwt()
-    attempt_id = claims.get("attempt_id")
+    token_attempt_id = claims.get("attempt_id")
     token_assignment_id = claims.get("assignment_id")
-    if token_assignment_id != assignment_id:
-        return jsonify(success=False, message="Assignment ID mismatch between URL and session token."), 400
+
+    if token_attempt_id != attempt_id:
+        return jsonify(success=False, message="Attempt ID mismatch between URL and session token."), 400
 
     attempt = redis_client.get_attempt(attempt_id)
     if not attempt:
         return jsonify(success=False, message="Active attempt session not found or expired"), 404
+
+    if attempt.get('user_id') != user_id:
+        return jsonify(success=False, message="You do not have permission to submit this attempt."), 403
 
     if attempt['status'] != TestAttemptStatus.IN_PROGRESS.value:
         return jsonify(success=False, message="Attempt already finalized"), 400
@@ -202,7 +206,7 @@ def submit_test(assignment_id: str):
     if error:
         return error
 
-    assignment = user.get_assigned_test(assignment_id=assignment_id)
+    assignment = user.get_assigned_test(assignment_id=token_assignment_id)
     if not assignment:
         return jsonify(success=False, message="Assignment not found"), 404
 
@@ -268,7 +272,7 @@ def submit_test(assignment_id: str):
         attempt_number = attempt.get('attempt_number')
         test_attempt = convert_attempt_to_embedded(
             attempt,
-            assignment_id,
+            token_assignment_id,
             attempt_number
         )
         assignment.attempts_made.append(test_attempt)
