@@ -4,7 +4,7 @@ from typing import Optional, Dict, Any
 import redis
 
 from config import Config
-from models.test import TestAttemptStatus
+from models.test_assignment import TestAttemptStatus
 
 DEFAULT_TTL = 86400  # 24 hours
 

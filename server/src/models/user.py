@@ -3,7 +3,7 @@ from enum import Enum
 
 from mongoengine import *
 
-from models.test import TestAssignment
+from models.test_assignment import TestAssignment
 
 
 class RegistrationRequestStatus(str, Enum):

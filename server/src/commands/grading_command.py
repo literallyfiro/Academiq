@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from models.test import TestAnswer
+from models.test_assignment import TestAnswer
 
 
 class GradingCommand(ABC):
