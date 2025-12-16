@@ -20,6 +20,3 @@ def get_user_or_404(user_id: str) -> tuple[Optional[User], Optional[tuple]]:
     if not user:
         return None, (jsonify(success=False, message="User not found"), 404)
     return user, None
-
-
-
