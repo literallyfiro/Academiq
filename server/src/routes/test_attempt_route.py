@@ -153,6 +153,9 @@ def submit_single_answer(assignment_id: str):
     if not attempt:
         return jsonify(success=False, message="Active attempt session not found or expired"), 404
 
+    if attempt.get('user_id') != user_id:
+        return jsonify(success=False, message="Attempt does not belong to the current user."), 403
+
     if attempt['status'] != TestAttemptStatus.IN_PROGRESS.value:
         return jsonify(success=False, message="Test is not in progress"), 400
 
