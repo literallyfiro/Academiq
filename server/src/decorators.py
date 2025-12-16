@@ -84,7 +84,7 @@ def attempt_token_required():
             verify_jwt_in_request()
             claims = get_jwt()
             if claims.get("token_type") != "attempt_session":
-                return {"msg": "Invalid token type for this endpoint"}, 403
+                return jsonify(success=False, message="Invalid token type for this endpoint"), 403
             return func(*args, **kwargs)
 
         return wrapper
