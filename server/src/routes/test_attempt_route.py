@@ -261,7 +261,12 @@ def submit_test(assignment_id: str):
     redis_client.save_attempt(attempt_id, attempt)
 
     try:
-        test_attempt = convert_attempt_to_embedded(attempt, assignment_id, len(assignment.attempts_made) + 1)
+        attempt_number = attempt.get('attempt_number')
+        test_attempt = convert_attempt_to_embedded(
+            attempt,
+            assignment_id,
+            attempt_number
+        )
         assignment.attempts_made.append(test_attempt)
         user.save()
 
