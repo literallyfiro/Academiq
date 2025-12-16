@@ -1,5 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from enum import Enum
+from typing import Optional
+
 from mongoengine import *
 
 from models.question import Question
@@ -26,5 +28,12 @@ class Test(Document):
     status = EnumField(TestStatus, default=TestStatus.DRAFT)
     questions = ListField(EmbeddedDocumentField(Question))
     settings = EmbeddedDocumentField(TestSettings, default=TestSettings)
-    created_at = DateTimeField(default=datetime.now(timezone.utc))
-    updated_at = DateTimeField(default=datetime.now(timezone.utc))
+    created_at = DateTimeField(default=datetime.utcnow)
+    updated_at = DateTimeField(default=datetime.utcnow)
+
+    def find_question(self, question_id: str) -> Optional[Question]:
+        """Find a question in a test by ID"""
+        for question in self.questions:
+            if str(question.id) == question_id:
+                return question
+        return None
