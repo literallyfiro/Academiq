@@ -6,7 +6,8 @@ from bson.objectid import ObjectId
 
 from decorators import attempt_token_required, require_fields
 from models.question import GradingMode
-from models.test import TestAttempt, TestAttemptStatus, TestAnswer, AnswerGrading, Test, TestStatus, TestSettings
+from models.test import Test, TestStatus, TestSettings
+from models.test_assignment import TestAttempt, TestAttemptStatus, TestAnswer, AnswerGrading
 from redis_client import redis_client
 from commands.grading_command import AutoGradeCommand
 from route_utils import get_user_or_404

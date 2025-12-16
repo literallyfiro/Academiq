@@ -3,7 +3,8 @@ from flask_jwt_extended import jwt_required
 
 from decorators import role_required, require_fields
 from models.user import UserRole, User
-from models.test import Test, TestAttemptStatus
+from models.test import Test
+from models.test_assignment import TestAttemptStatus
 from commands.grading_command import (
     ManualGradeCommand,
     AddFeedbackCommand
