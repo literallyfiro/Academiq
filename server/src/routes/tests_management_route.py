@@ -7,24 +7,9 @@ from decorators import role_required, require_fields
 from models.question import create_question
 from models.test import *
 from models.user import UserRole, User, TestAssignment
+from route_utils import get_test_or_404, get_user_or_404
 
 tests_bp = Blueprint('tests-management', __name__)
-
-
-def get_test_or_404(test_id: str) -> tuple[Optional[Test], Optional[tuple]]:
-    """Get test by ID or return 404 error response"""
-    test = Test.objects(id=test_id).first()
-    if not test:
-        return None, (jsonify(success=False, message="Test not found"), 404)
-    return test, None
-
-
-def get_user_or_404(user_id: str) -> tuple[Optional[User], Optional[tuple]]:
-    """Get user by ID or return 404 error response"""
-    user = User.objects(id=user_id).first()
-    if not user:
-        return None, (jsonify(success=False, message="User not found"), 404)
-    return user, None
 
 
 def get_user_by_email_or_404(user_email: str) -> tuple[Optional[User], Optional[tuple]]:
@@ -40,14 +25,6 @@ def check_test_status(test: Test) -> tuple[bool, Optional[tuple]]:
     if test.status == TestStatus.PUBLISHED:
         return False, (jsonify(success=False, message="Cannot modify a published test"), 400)
     return True, None
-
-
-def find_question_in_test(test: Test, question_id: str):
-    """Find a question in a test by ID"""
-    for question in test.questions:
-        if str(question.id) == question_id:
-            return question
-    return None
 
 
 @tests_bp.route('/', methods=['GET'])
@@ -208,7 +185,7 @@ def update_question_in_test(test_id, question_id):
     if not can_modify:
         return error
 
-    question = find_question_in_test(test, question_id)
+    question = test.find_question(question_id)
     if not question:
         return jsonify(success=False, message="Question not found in test"), 404
 
@@ -237,7 +214,7 @@ def remove_question_from_test(test_id, question_id):
     if not can_modify:
         return error
 
-    question = find_question_in_test(test, question_id)
+    question = test.find_question(question_id)
     if not question:
         return jsonify(success=False, message="Question not found in test"), 404
 

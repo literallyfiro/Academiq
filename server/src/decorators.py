@@ -1,7 +1,7 @@
 from functools import wraps
 
 from flask import jsonify, request
-from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity, get_jwt
 from models.user import UserRole, User
 
 
@@ -70,6 +70,21 @@ def require_fields(*required_fields: str):
                     message=f"Missing required fields: {', '.join(missing)}"
                 ), 400
 
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def attempt_token_required():
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            verify_jwt_in_request()
+            claims = get_jwt()
+            if claims.get("token_type") != "attempt_session":
+                return jsonify(success=False, message="Invalid token type for this endpoint"), 403
             return func(*args, **kwargs)
 
         return wrapper

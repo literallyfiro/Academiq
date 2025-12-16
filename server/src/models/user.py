@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from enum import Enum
 
 from mongoengine import *
+
+from models.test_assignment import TestAssignment
 
 
 class RegistrationRequestStatus(str, Enum):
@@ -16,12 +18,6 @@ class UserRole(str, Enum):
     TEST_MANAGER = "TEST_MANAGER"
 
 
-class TestAssignment(EmbeddedDocument):
-    test_id = ObjectIdField(required=True)
-    assigned_at = DateTimeField(default=datetime.now(timezone.utc))
-    attempts_made = ListField(DateTimeField(), default=[])
-
-
 class User(Document):
     username = StringField(required=True, unique=True)
     password_hash = StringField(required=True)
@@ -29,8 +25,8 @@ class User(Document):
     registration_request_status = EnumField(required=True, enum=RegistrationRequestStatus,
                                             default=RegistrationRequestStatus.PENDING)
     role = EnumField(required=True, enum=UserRole, default=UserRole.USER)
-    created_at = DateTimeField(required=True, default=datetime.now(timezone.utc))
-    assigned_tests = ListField(EmbeddedDocumentField(TestAssignment))
+    created_at = DateTimeField(required=True, default=datetime.utcnow)
+    assigned_tests = ListField(EmbeddedDocumentField(TestAssignment), default=[])
 
     def to_dict(self):
         return {
@@ -42,10 +38,18 @@ class User(Document):
             'created_at': self.created_at.isoformat(),
             'assigned_tests': [
                 {
+                    'id': str(assignment.id),
                     'test_id': str(assignment.test_id),
                     'assigned_at': assignment.assigned_at.isoformat(),
-                    'attempts_made': [attempt.isoformat() for attempt in assignment.attempts_made]
+                    'attempts_made': [str(attempt.attempt_id) for attempt in assignment.attempts_made],
+                    'due_date': assignment.due_date.isoformat() if assignment.due_date else None
                 }
                 for assignment in self.assigned_tests
             ]
         }
+
+    def get_assigned_test(self, assignment_id):
+        for assignment in self.assigned_tests:
+            if str(assignment.id) == str(assignment_id):
+                return assignment
+        return None
