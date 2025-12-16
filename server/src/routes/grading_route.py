@@ -181,29 +181,36 @@ def get_attempt_for_review(user_id: str, assignment_id: str, attempt_id: str):
 @jwt_required()
 @role_required(UserRole.TEST_MANAGER)
 def get_pending_reviews():
-    users = User.objects()
+    users = User.objects(**{'assigned_tests.attempts_made.status': TestAttemptStatus.IN_REVIEW}).only('username',
+                                                                                                      'assigned_tests')
 
     pending_reviews = []
+    test_cache = {}
 
     for user in users:
         for assignment in user.assigned_tests:
-            for attempt in assignment.attempts_made:
-                if attempt.status == TestAttemptStatus.IN_REVIEW:
-                    test = Test.objects(id=assignment.test_id).first()
+            # skip assignments without any in-review attempts
+            in_review_attempts = [a for a in assignment.attempts_made if a.status == TestAttemptStatus.IN_REVIEW]
+            if not in_review_attempts:
+                continue
 
-                    # Count ungraded answers
-                    ungraded_count = sum(1 for ans in attempt.answers if not ans.grading.is_graded)
+            test_id = assignment.test_id
+            if test_id not in test_cache:
+                t = Test.objects(id=test_id).only('title').first()
+                test_cache[test_id] = t.title if t else "Unknown"
 
-                    pending_reviews.append({
-                        'user_id': str(user.id),
-                        'username': user.username,
-                        'assignment_id': str(assignment.id),
-                        'attempt_id': str(attempt.attempt_id),
-                        'test_title': test.title if test else "Unknown",
-                        'submitted_at': attempt.end_time.isoformat() if attempt.end_time else None,
-                        'ungraded_answers': ungraded_count,
-                        'total_answers': len(attempt.answers)
-                    })
+            for attempt in in_review_attempts:
+                ungraded_count = sum(1 for ans in attempt.answers if not getattr(ans.grading, 'is_graded', False))
+                pending_reviews.append({
+                    'user_id': str(user.id),
+                    'username': user.username,
+                    'assignment_id': str(assignment.id),
+                    'attempt_id': str(attempt.attempt_id),
+                    'test_title': test_cache[test_id],
+                    'submitted_at': attempt.end_time.isoformat() if attempt.end_time else None,
+                    'ungraded_answers': ungraded_count,
+                    'total_answers': len(attempt.answers)
+                })
 
     return jsonify(success=True, data=pending_reviews), 200
 
