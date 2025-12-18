@@ -1,119 +1,80 @@
-let allRequests = [];
-const requestsTableBody = document.getElementById('requestsTableBody');
-const alertContainer = document.getElementById('alertContainer');
+document.addEventListener('DOMContentLoaded', function() {
+    fetchRegistrationRequests();
+});
 
-function renderRequests(requestsToRender) {
-    requestsTableBody.innerHTML = ''; // Clear existing rows
+async function fetchRegistrationRequests() {
+    const tableBody = document.getElementById('requestsTableBody');
+    const alertContainer = document.getElementById('alertContainer');
 
-    if (requestsToRender.length === 0) {
-        requestsTableBody.innerHTML = `
-                <tr>
-                    <td colspan="4" class="text-center p-4">
-                        <i class="bi bi-check-circle-fill text-success fs-3"></i>
-                        <p class="mt-2 mb-0 fw-semibold">No pending registration requests found.</p>
-                    </td>
-                </tr>`;
-        return;
+    try {
+        const response = await fetch('/api/registration-requests');
+        const result = await response.json();
+
+        if (result.success && result.data.length > 0) {
+            renderTable(result.data);
+        } else if (result.data.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-muted">No pending requests found.</td></tr>';
+        } else {
+            throw new Error('Failed to load data');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alertContainer.innerHTML = `
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                Error loading requests. Please try again later.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>`;
     }
+}
 
-    requestsToRender.forEach(request => {
-        const row = requestsTableBody.insertRow();
-        row.setAttribute('data-user-id', request.id);
-        row.innerHTML = `
-                <td>${request.username}</td>
-                <td><a href="mailto:${request.email}">${request.email}</a></td>
-                <td>${new Date(request.created_at).toLocaleString()}</td>
+function renderTable(requests) {
+    const tableBody = document.getElementById('requestsTableBody');
+    tableBody.innerHTML = ''; // Clear the spinner
+    requests.forEach(req => {
+        const row = `
+            <tr>
+                <td><strong>${req.username}</strong></td>
+                <td>${req.email}</td>
+                <td>${new Date(req.created_at).toLocaleDateString()}</td>
                 <td class="text-center">
-                    <button class="btn btn-sm btn-success me-2 fw-semibold action-btn" data-action="approve" data-id="${request.id}">
-                        <i class="bi bi-check-circle me-1"></i> Approve
-                    </button>
-                    <button class="btn btn-sm btn-danger action-btn" data-action="reject" data-id="${request.id}">
-                        <i class="bi bi-x-circle me-1"></i> Reject
-                    </button>
+                    <button class="btn btn-sm btn-success me-2" onclick="processRequest('${req.id}', 'approve')">Approve</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="processRequest('${req.id}', 'reject')">Reject</button>
                 </td>
-            `;
+            </tr>
+        `;
+        tableBody.insertAdjacentHTML('beforeend', row);
     });
 }
 
-document.getElementById('searchRequests').addEventListener('keyup', (e) => {
-    const query = e.target.value.toLowerCase();
-    const filteredRequests = allRequests.filter(req =>
-        req.username.toLowerCase().includes(query) ||
-        req.email.toLowerCase().includes(query)
-    );
-    renderRequests(filteredRequests);
-});
+async function processRequest(userId, action) {
+    const alertContainer = document.getElementById('alertContainer');
 
-async function fetchRequests() {
-    requestsTableBody.innerHTML = `
-            <tr>
-                <td colspan="4" class="text-center p-4">
-                    <div class="spinner-border text-primary" role="status"></div>
-                    <p class="mt-2 text-muted">Loading pending requests...</p>
-                </td>
-            </tr>`;
-
-    try {
-        const response = await api.admin.getRegistrationRequests()
-        allRequests = response.data;
-        renderRequests(allRequests);
-    } catch (error) {
-        showAlert(alertContainer, `Error loading requests: ${error.message}`, "danger");
-        requestsTableBody.innerHTML = `<tr><td colspan="4" class="text-center p-4 text-danger fw-semibold">Failed to load data.</td></tr>`;
-    }
-}
-
-async function handleAction(userId, action) {
-    const username = allRequests.find(req => req.id === userId)?.username || userId;
-
-    const ACTIONS = {
-        approve: {
-            call: id => api.admin.approveRegistrationRequest(id),
-            successMsg: username => `Request for ${username} was successfully approved.`,
-            failPrefix: 'approve'
-        },
-        reject: {
-            call: id => api.admin.rejectRegistrationRequest(id),
-            successMsg: username => `Request for ${username} was successfully rejected.`,
-            failPrefix: 'reject'
-        }
-    };
-    const entry = ACTIONS[action];
-
-    if (!entry) {
-        showAlert(alertContainer, `Unknown action: ${action}`, "danger");
+    if (!confirm(`Are you sure you want to ${action} this request?`)) {
         return;
     }
 
     try {
-        const response = await entry.call(userId);
+        const response = await fetch(`/api/registration-requests/${userId}/${action}`, {
+            method: 'POST',
+        });
+        const result = await response.json();
 
-        if (response && response.success) {
-            allRequests = allRequests.filter(req => req.id !== userId);
-            renderRequests(allRequests);
-            showAlert(alertContainer, entry.successMsg(username), "success");
-            return;
+        if (result.success) {
+            alertContainer.innerHTML = `
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    Request ${action}d successfully.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>`;
+            await fetchRegistrationRequests(); // Refresh the table
+        } else {
+            throw new Error('Action failed');
         }
-        const serverError = response?.error || response?.message || 'Unknown error';
-        showAlert(alertContainer, `Failed to ${entry.failPrefix} request: ${serverError}`, "danger");
     } catch (error) {
-        showAlert(alertContainer, `Failed to ${entry.failPrefix} request: ${error.message}`, "danger");
+        console.error('Error:', error);
+        alertContainer.innerHTML = `
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                Failed to ${action} request. Please try again later.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>`;
     }
 }
-
-requestsTableBody.addEventListener('click', (e) => {
-    const targetButton = e.target.closest('.action-btn');
-    if (targetButton) {
-        const userId = targetButton.dataset.id;
-        const action = targetButton.dataset.action;
-
-        if (confirm(`Are you sure you want to ${action} this request?`)) {
-            handleAction(userId, action)
-                .catch(err => {
-                    showAlert(alertContainer, `Error processing request: ${err.message}`, "danger");
-                });
-        }
-    }
-});
-
-document.addEventListener('DOMContentLoaded', fetchRequests);

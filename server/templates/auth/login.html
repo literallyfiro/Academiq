@@ -13,27 +13,41 @@
 
                 <div id="alertContainer"></div>
 
-                <form id="loginForm">
+                <form id="loginForm" method="post" action="{{ url_for('web.login') }}">
+                    {{ form.hidden_tag() }}
+
                     <div class="mb-3">
-                        <label for="email" class="form-label fw-semibold">Email</label>
-                        <input type="email" class="form-control form-control-lg rounded-3" id="email"
-                               autocomplete="email" required>
+                        {{ form.email.label(class="form-label fw-semibold") }}
+                        {{ form.email(class="form-control form-control-lg rounded-3", id="email", autocomplete="email",
+                        maxlength="254", required=True) }}
+
+                        {% for error in form.email.errors %}
+                        <span style="color: red;">[{{ error }}]</span>
+                        {% endfor %}
                     </div>
 
                     <div class="mb-4">
-                        <label for="password" class="form-label fw-semibold">Password</label>
-                        <input type="password" class="form-control form-control-lg rounded-3" id="password"
-                               autocomplete="current-password" required>
+                        {{ form.password.label(class="form-label fw-semibold") }}
+                        {{ form.password(class="form-control form-control-lg rounded-3", id="password", maxlength="254",
+                        required=True) }}
+
+                        {% for error in form.password.errors %}
+                        <span style="color: red;">[{{ error }}]</span>
+                        {% endfor %}
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100 btn-lg fw-bold shadow-sm">
-                        Login
-                    </button>
+                    <div class="form-check mb-4">
+                        {{ form.remember_me(class="form-check-input", id="remember_me") }}
+                        {{ form.remember_me.label(class="form-check-label", for="remember_me") }}
+                    </div>
+
+                    {{ form.submit(class="btn btn-primary w-100 btn-lg fw-bold shadow-sm") }}
                 </form>
 
                 <p class="text-center mt-4 mb-0 text-muted">
                     Don't have an account?
-                    <a href="{{ url_for('web.register') }}" class="text-decoration-none text-primary fw-semibold">Create new
+                    <a href="{{ url_for('web.register') }}" class="text-decoration-none text-primary fw-semibold">Create
+                        new
                         account</a>
                 </p>
             </div>
@@ -44,5 +58,4 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script src="{{ url_for('static', filename='js/login.js') }}"></script>
 {% endblock %}
