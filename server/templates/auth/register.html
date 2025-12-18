@@ -13,37 +13,57 @@
 
                 <div id="alertContainer"></div>
 
-                <form id="registerForm">
+                <form id="registerForm" method="post" action="{{ url_for('web.register') }}">
+                    {{ form.hidden_tag() }}
+
                     <div class="mb-3">
-                        <label for="username" class="form-label fw-semibold">Username</label>
-                        <input type="text" class="form-control form-control-lg rounded-3" id="username"
-                               autocomplete="username" required>
+                        {{ form.username.label(class="form-label fw-semibold") }}
+                        {{ form.username(class="form-control form-control-lg rounded-3", id="username",
+                        autocomplete="username",
+                        maxlength="254", required=True) }}
+
+                        {% for error in form.username.errors %}
+                        <span style="color: red;">[{{ error }}]</span>
+                        {% endfor %}
                     </div>
 
                     <div class="mb-3">
-                        <label for="email" class="form-label fw-semibold">Email</label>
-                        <input type="email" class="form-control form-control-lg rounded-3" id="email"
-                               autocomplete="email" required>
+                        {{ form.email.label(class="form-label fw-semibold") }}
+                        {{ form.email(class="form-control form-control-lg rounded-3", id="username",
+                        autocomplete="username",
+                        maxlength="254", required=True) }}
+
+                        {% for error in form.email.errors %}
+                        <span style="color: red;">[{{ error }}]</span>
+                        {% endfor %}
                     </div>
 
                     <div class="mb-3">
-                        <label for="password" class="form-label fw-semibold">Password</label>
-                        <input type="password" class="form-control form-control-lg rounded-3" id="password"
-                               autocomplete="new-password" required>
+                        {{ form.password.label(class="form-label fw-semibold") }}
+                        {{ form.password(class="form-control form-control-lg rounded-3", id="username",
+                        autocomplete="username",
+                        maxlength="254", required=True) }}
+
+                        {% for error in form.password.errors %}
+                        <span style="color: red;">[{{ error }}]</span>
+                        {% endfor %}
                     </div>
 
                     <div class="mb-4">
-                        <label for="confirmPassword" class="form-label fw-semibold">Confirm Password</label>
-                        <input type="password" class="form-control form-control-lg rounded-3" id="confirmPassword"
-                               autocomplete="new-password" required>
+                        {{ form.repeat_password.label(class="form-label fw-semibold") }}
+                        {{ form.repeat_password(class="form-control form-control-lg rounded-3", id="username",
+                        autocomplete="username",
+                        maxlength="254", required=True) }}
+
+                        {% for error in form.repeat_password.errors %}
+                        <span style="color: red;">[{{ error }}]</span>
+                        {% endfor %}
                     </div>
 
                     <h6 class="text-center mb-4 text-muted fw-bold">Once registered, your application will be reviewed
                         before activation. You will receive an email notification upon approval.</h6>
 
-                    <button type="submit" class="btn btn-primary w-100 btn-lg fw-bold shadow-sm">
-                        Register
-                    </button>
+                    {{ form.submit(class="btn btn-primary w-100 btn-lg fw-bold shadow-sm") }}
                 </form>
 
                 <p class="text-center mt-4 mb-0 text-muted">
@@ -59,5 +79,4 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script src="{{ url_for('static', filename='js/register.js') }}"></script>
 {% endblock %}

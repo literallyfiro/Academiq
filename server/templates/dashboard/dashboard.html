@@ -5,16 +5,16 @@
 
 {% block content %}
 
-{{ nav.render_navbar(user_data=user_data) }}
+{{ nav.render_navbar(user_data=current_user) }}
 
 <div class="container py-5">
 
-    {% if user_data.registration_request_status != 'APPROVED' %}
+    {% if current_user.registration_request_status != 'APPROVED' %}
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="alert alert-warning text-center rounded-4 p-4 shadow-sm mt-4" role="alert">
-                <h4 class="alert-heading fw-bold">Registration Status: {{ user_data.registration_request_status }}</h4>
-                {% if user_data.registration_request_status == 'PENDING' %}
+                <h4 class="alert-heading fw-bold">Registration Status: {{ current_user.registration_request_status }}</h4>
+                {% if current_user.registration_request_status == 'PENDING' %}
                 <p class="mb-0">Your account is currently awaiting admin approval. You will gain full access once
                     approved.</p>
                 {% else %}
@@ -26,16 +26,16 @@
     {% else %}
 
     <h1 class="mb-4 display-6 fw-bold">
-        Welcome, {{ user_data.username }}!
+        Welcome, {{ current_user.username }}!
     </h1>
 
     <div class="mb-5">
-        {{ user_content(user_data) }}
+        {{ user_content(current_user) }}
     </div>
 
-    {% if user_data.role == 'TEST_MANAGER' or user_data.role == 'ADMIN' %}
+    {% if current_user.role == 'TEST_MANAGER' or current_user.role == 'ADMIN' %}
     <h2 class="fw-bold mb-3 border-bottom pb-2">Test Management</h2>
-    {{ test_manager_content(user_data) }}
+    {{ test_manager_content(current_user) }}
     {% endif %}
 
     {% endif %}
@@ -47,7 +47,7 @@
 <script src="{{ url_for('static', filename='js/shared_events.js') }}"></script>
 {% endblock %}
 
-{% macro test_manager_content(user_data) %}
+{% macro test_manager_content(current_user) %}
 <div class="card rounded-4 shadow-sm p-4 mb-5">
     <h3 class="fw-bold mb-3">My Created Tests</h3>
     <p class="text-muted">Quick access to tests you manage. Click <strong>Create New Test</strong> in the top bar to
@@ -62,12 +62,12 @@
 {% endmacro %}
 
 
-{% macro user_content(user_data) %}
+{% macro user_content(current_user) %}
 <h3 class="fw-bold mb-4">Your Assigned Tests</h3>
 
-{% if user_data.assigned_tests %}
+{% if current_user.assigned_tests %}
 <div class="row">
-    {% for test in user_data.assigned_tests %}
+    {% for test in current_user.assigned_tests %}
     <div class="col-lg-4 col-md-6 mb-4">
         <div class="card test-card rounded-4 shadow-sm border-0">
             <div class="card-body p-4">

@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
+from flask_login import UserMixin
 from mongoengine import *
 
 from models.test_assignment import TestAssignment
@@ -18,7 +19,7 @@ class UserRole(str, Enum):
     TEST_MANAGER = "TEST_MANAGER"
 
 
-class User(Document):
+class User(UserMixin, Document):
     username = StringField(required=True, unique=True)
     password_hash = StringField(required=True)
     email = StringField(required=True, unique=True)
@@ -47,6 +48,14 @@ class User(Document):
                 for assignment in self.assigned_tests
             ]
         }
+
+    @staticmethod
+    def load_user(user_id):
+        return User.objects(id=user_id).first()
+
+    def check_password(self, password_to_check):
+        from password import check_password
+        return check_password(password_to_check, self.password_hash)
 
     def get_assigned_test(self, assignment_id):
         for assignment in self.assigned_tests:

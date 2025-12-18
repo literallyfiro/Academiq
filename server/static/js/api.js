@@ -1,6 +1,11 @@
+const getCookie = (name) => {
+    const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return match ? decodeURIComponent(match.pop()) : null;
+};
+
 const api = {
     async request(endpoint, options = {}) {
-        const token = localStorage.getItem("access_token");
+        const token = getCookie("session")
 
         const headers = {
             "Content-Type": "application/json",
@@ -11,12 +16,19 @@ const api = {
             headers["Authorization"] = `Bearer ${token}`;
         }
 
-        const response = await fetch(`/api${endpoint}`, {
+        const response = await fetch(`${endpoint}`, {
             ...options,
             headers,
+            credentials: options.credentials ?? 'same-origin',
         });
 
-        const data = await response.json();
+        let data;
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+            data = await response.json();
+        } else {
+            data = await response.text();
+        }
 
         if (!response.ok) {
             throw new Error(data.message || "Request failed");
@@ -26,35 +38,14 @@ const api = {
     },
 
     auth: {
-        async register(username, email, password) {
-            return api.request("/auth/register", {
-                method: "POST",
-                skipAuth: true,
-                body: JSON.stringify({username, email, password}),
-            });
-        },
-
-        /**
-         * @typedef LoginResponse
-         * @property {boolean} success
-         * @property {{ access_token: string, refresh_token: string }} data
-         */
-        async login(email, password) {
-            return api.request("/auth/login", {
-                method: "POST",
-                skipAuth: true,
-                body: JSON.stringify({email, password}),
-            });
-        },
-
         async logout() {
-            return api.request("/auth/logout", {
+            await api.request("/logout", {
                 method: "POST",
             });
         },
 
         async getCurrentUser() {
-            return api.request("/auth/me");
+            return api.request("/api/auth/me");
         },
     },
 
@@ -66,17 +57,17 @@ const api = {
          * @property {{ id: string, username: string, email: string, created_at: string }} data[]
          */
         async getRegistrationRequests() {
-            return api.request("/registration-requests");
+            return api.request("/api/registration-requests");
         },
 
         async approveRegistrationRequest(userId) {
-            return api.request(`/registration-requests/${userId}/approve`, {
+            return api.request(`/api/registration-requests/${userId}/approve`, {
                 method: "POST",
             });
         },
 
         async rejectRegistrationRequest(userId) {
-            return api.request(`/registration-requests/${userId}/reject`, {
+            return api.request(`/api/registration-requests/${userId}/reject`, {
                 method: "POST",
             });
         }

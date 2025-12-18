@@ -2,6 +2,8 @@ import os
 
 from flask import Flask
 from flask_jwt_extended import JWTManager
+from flask_login import LoginManager
+
 from config import Config
 from mongoengine import connect
 
@@ -9,6 +11,9 @@ from models.user import User, RegistrationRequestStatus, UserRole
 from routes import register_blueprints
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+login_manager = LoginManager()
+
 
 def create_app(config_class=Config):
     app = Flask(
@@ -20,6 +25,10 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
 
     JWTManager(app)
+    login_manager.init_app(app)
+    from models.user import User as UserModel
+    login_manager.user_loader(UserModel.load_user)
+    login_manager.login_view = 'web.login'
 
     connect(host=Config.MONGODB_URI)
 
