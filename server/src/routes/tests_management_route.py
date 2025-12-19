@@ -1,13 +1,13 @@
 from datetime import timezone
+from typing import Optional
 
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 
 from decorators import role_required, require_fields
-from models.question import create_question
 from models.test import *
 from models.user import UserRole, User, TestAssignment
-from route_utils import get_test_or_404, get_user_or_404
+from route_utils import get_test_or_404
 
 tests_bp = Blueprint('tests-management', __name__)
 
@@ -32,7 +32,7 @@ def check_test_status(test: Test) -> tuple[bool, Optional[tuple]]:
 @role_required(UserRole.TEST_MANAGER)
 def list_tests():
     tests = Test.objects()
-    tests_data = [test.to_json() for test in tests]
+    tests_data = [test.to_dict() for test in tests]
     return jsonify(
         success=True,
         data=tests_data
@@ -46,17 +46,21 @@ def list_tests():
 def create_test():
     json_data = request.get_json() or {}
 
+    existing = Test.objects(title=json_data["title"]).first()
+    if existing:
+        return jsonify(success=False, message="Test with this title already exists"), 400
+
     test = Test(
         title=json_data["title"],
         description=json_data["description"],
-        created_by=current_user.to_dict(),
+        created_by=current_user.id
     )
     test.save()
 
     return jsonify(
         success=True,
         message="Test created successfully",
-        data={"title": test.title, "description": test.description}
+        data={"id": str(test.id)}
     ), 201
 
 
@@ -70,14 +74,14 @@ def get_test(test_id):
 
     return jsonify(
         success=True,
-        data=test.to_json()
+        data=test.to_dict()
     ), 200
 
 
-@tests_bp.route('/<string:test_id>', methods=['PATCH'])
+@tests_bp.route('/<string:test_id>/settings', methods=['PATCH'])
 @login_required
 @role_required(UserRole.TEST_MANAGER)
-def update_test(test_id):
+def update_test_settings(test_id):
     test, error = get_test_or_404(test_id)
     if error:
         return error
@@ -88,11 +92,20 @@ def update_test(test_id):
 
     json_data = request.get_json() or {}
 
-    # Update only allowed fields
-    updatable_fields = {'title', 'description', 'settings'}
-    for key, value in json_data.items():
-        if key in updatable_fields and hasattr(test, key):
-            setattr(test, key, value)
+    settings_data = json_data.get("settings", {})
+    if not settings_data:
+        return jsonify(success=False, message="No settings data provided"), 400
+
+    max_attempts = int(settings_data.get("max_attempts"))
+    if max_attempts is None or max_attempts <= 0:
+        return jsonify(success=False, message="max_attempts must be a positive integer"), 400
+
+    points = int(settings_data.get("max_points"))
+    if points is None or not isinstance(points, (int, float)) or points < 0 or points > 100:
+        return jsonify(success=False, message="max_points must be a non-negative number and at most 100"), 400
+
+    test.settings.enforce_fullscreen = bool(settings_data.get("enforce_fullscreen", test.settings.enforce_fullscreen))
+    test.settings.total_time_seconds = int(settings_data.get("total_time_seconds", test.settings.total_time_seconds))
 
     test.updated_at = datetime.now(timezone.utc)
     test.save()
@@ -111,6 +124,10 @@ def delete_test(test_id):
     if error:
         return error
 
+    can_modify, error = check_test_status(test)
+    if not can_modify:
+        return error
+
     test.delete()
     return jsonify(success=True, message="Test deleted successfully"), 200
 
@@ -123,6 +140,14 @@ def publish_test(test_id):
     if error:
         return error
 
+    can_modify, error = check_test_status(test)
+    if not can_modify:
+        return error
+
+    question = test.question
+    if not question or not question.text:
+        return jsonify(success=False, message="Cannot publish test without a valid question"), 400
+
     test.status = TestStatus.PUBLISHED
     test.updated_at = datetime.now(timezone.utc)
     test.save()
@@ -130,23 +155,10 @@ def publish_test(test_id):
     return jsonify(success=True, message="Test published successfully", data=test.to_json()), 200
 
 
-@tests_bp.route('/<string:test_id>/questions', methods=['GET'])
+@tests_bp.route('/<string:test_id>/question', methods=['PATCH'])
 @login_required
 @role_required(UserRole.TEST_MANAGER)
-def list_questions_in_test(test_id):
-    test, error = get_test_or_404(test_id)
-    if error:
-        return error
-
-    questions_data = [question.to_json() for question in test.questions]
-    return jsonify(success=True, data=questions_data), 200
-
-
-@tests_bp.route('/<string:test_id>/questions', methods=['POST'])
-@login_required
-@role_required(UserRole.TEST_MANAGER)
-@require_fields('question_type')
-def add_question_to_test(test_id):
+def update_question_in_test(test_id):
     test, error = get_test_or_404(test_id)
     if error:
         return error
@@ -155,41 +167,15 @@ def add_question_to_test(test_id):
     if not can_modify:
         return error
 
+    question = test.question
     json_data = request.get_json() or {}
-    question_type = json_data.get("question_type")
 
-    try:
-        # Iterate over 'json_data' and pass all fields except 'question_type' to create_question
-        # Otherwise it will raise an unexpected keyword argument error
-        kwargs = {k: v for k, v in json_data.items() if k != "question_type"}
-        question = create_question(question_type, **kwargs)
-    except ValueError as e:
-        return jsonify(success=False, message=str(e)), 400
-
-    test.questions.append(question)
-    test.updated_at = datetime.now(timezone.utc)
-    test.save()
-
-    return jsonify(success=True, message="Question added to test successfully", data=test.to_json()), 201
-
-
-@tests_bp.route('/<string:test_id>/questions/<string:question_id>', methods=['PATCH'])
-@login_required
-@role_required(UserRole.TEST_MANAGER)
-def update_question_in_test(test_id, question_id):
-    test, error = get_test_or_404(test_id)
-    if error:
-        return error
-
-    can_modify, error = check_test_status(test)
-    if not can_modify:
-        return error
-
-    question = test.find_question(question_id)
     if not question:
-        return jsonify(success=False, message="Question not found in test"), 404
-
-    json_data = request.get_json() or {}
+        question_text = json_data.get("text", "")
+        if not question_text:
+            return jsonify(success=False, message="Question text is required to create a new question"), 400
+        question = Question(text=question_text)
+        test.question = question
 
     # Update question fields
     for key, value in json_data.items():
@@ -200,29 +186,6 @@ def update_question_in_test(test_id, question_id):
     test.save()
 
     return jsonify(success=True, message="Question updated successfully", data=test.to_json()), 200
-
-
-@tests_bp.route('/<string:test_id>/questions/<string:question_id>', methods=['DELETE'])
-@login_required
-@role_required(UserRole.TEST_MANAGER)
-def remove_question_from_test(test_id, question_id):
-    test, error = get_test_or_404(test_id)
-    if error:
-        return error
-
-    can_modify, error = check_test_status(test)
-    if not can_modify:
-        return error
-
-    question = test.find_question(question_id)
-    if not question:
-        return jsonify(success=False, message="Question not found in test"), 404
-
-    test.questions.remove(question)
-    test.updated_at = datetime.now(timezone.utc)
-    test.save()
-
-    return jsonify(success=True, message="Question removed from test successfully", data=test.to_json()), 200
 
 
 @tests_bp.route('/<string:test_id>/assign', methods=['POST'])
@@ -251,21 +214,49 @@ def assign_test_to_user(test_id):
 @tests_bp.route('/<string:test_id>/unassign', methods=['POST'])
 @login_required
 @role_required(UserRole.TEST_MANAGER)
-@require_fields('user_id')
+@require_fields('user_email')
 def unassign_test_from_user(test_id):
     test, error = get_test_or_404(test_id)
     if error:
         return error
 
     json_data = request.get_json() or {}
-    user_id = json_data["user_id"]
-    user, error = get_user_or_404(user_id)
+    user_email = json_data["user_email"]
+    user, error = get_user_by_email_or_404(user_email)
     if error:
         return error
 
-    if user.assigned_tests.filter(test_id=test.id).count() == 0:
+    if all(str(a.test_id) != str(test.id) for a in user.assigned_tests):
         return jsonify(success=False, message="Test is not assigned to user"), 400
+
+    for assignment in user.assigned_tests:
+        if assignment.attempt:
+            return jsonify(success=False, message="Cannot unassign test with active attempts"), 400
 
     user.update(pull__assigned_tests__test_id=test.id)
 
     return jsonify(success=True, message="Test unassigned from user successfully"), 200
+
+
+@tests_bp.route('/<string:test_id>/assigned-users', methods=['GET'])
+@login_required
+@role_required(UserRole.TEST_MANAGER)
+def list_assigned_users(test_id):
+    test, error = get_test_or_404(test_id)
+    if error:
+        return error
+
+    assigned_users = User.objects(assigned_tests__test_id=test.id)
+    users_data = [
+        {
+            "id": str(user.id),
+            "email": user.email,
+            "username": user.username
+        }
+        for user in assigned_users
+    ]
+
+    return jsonify(
+        success=True,
+        data=users_data
+    ), 200
