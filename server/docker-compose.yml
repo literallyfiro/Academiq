@@ -17,6 +17,7 @@ services:
       - INFLUXDB_BUCKET=test-events
       - SECRET_KEY=${SECRET_KEY:-dev-secret-key}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-jwt-secret-key}
+      - DEBUG=${DEBUG:-true}
     depends_on:
       - mongo
       - influxdb
