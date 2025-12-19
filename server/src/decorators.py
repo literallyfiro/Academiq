@@ -1,39 +1,23 @@
 from functools import wraps
 
 from flask import jsonify, request
-from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity, get_jwt
-from models.user import UserRole, User
+from flask_jwt_extended import verify_jwt_in_request, get_jwt
+from flask_login import current_user
+
+from models.user import UserRole
 
 
 def role_required(role: UserRole):
-    """
-    Decorator to enforce role-based access control on Flask routes.
-
-    :param role: The required UserRole to access the route.
-    :return: Decorated function that checks user role before proceeding.
-
-    Usage:
-        @app.route('/admin')
-        @jwt_required()
-        @role_required(UserRole.ADMIN)
-        def admin_route():
-            ...
-    """
-
     def decorator(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
-            verify_jwt_in_request()
-            current_user_id = get_jwt_identity()
+            if current_user is None:
+                return {"msg": "Authentication required!"}, 401
 
-            user = User.objects(id=current_user_id).first()
-            if not user:
-                return {"msg": "User not found"}, 404
-
-            if user.role == UserRole.ADMIN:
+            if current_user.role == UserRole.ADMIN:
                 return fn(*args, **kwargs)
 
-            if user.role != role:
+            if current_user.role != role:
                 return {"msg": "You do not access to this!"}, 403
 
             return fn(*args, **kwargs)
