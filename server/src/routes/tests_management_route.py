@@ -1,7 +1,7 @@
-from typing import Optional
+from datetime import timezone
 
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_login import login_required, current_user
 
 from decorators import role_required, require_fields
 from models.question import create_question
@@ -28,7 +28,7 @@ def check_test_status(test: Test) -> tuple[bool, Optional[tuple]]:
 
 
 @tests_bp.route('/', methods=['GET'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def list_tests():
     tests = Test.objects()
@@ -40,7 +40,7 @@ def list_tests():
 
 
 @tests_bp.route('/create', methods=['POST'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 @require_fields('title', 'description')
 def create_test():
@@ -49,7 +49,7 @@ def create_test():
     test = Test(
         title=json_data["title"],
         description=json_data["description"],
-        created_by=get_jwt_identity(),
+        created_by=current_user.to_dict(),
     )
     test.save()
 
@@ -61,7 +61,7 @@ def create_test():
 
 
 @tests_bp.route('/<string:test_id>', methods=['GET'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def get_test(test_id):
     test, error = get_test_or_404(test_id)
@@ -75,7 +75,7 @@ def get_test(test_id):
 
 
 @tests_bp.route('/<string:test_id>', methods=['PATCH'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def update_test(test_id):
     test, error = get_test_or_404(test_id)
@@ -104,7 +104,7 @@ def update_test(test_id):
 
 
 @tests_bp.route('/<string:test_id>', methods=['DELETE'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def delete_test(test_id):
     test, error = get_test_or_404(test_id)
@@ -116,7 +116,7 @@ def delete_test(test_id):
 
 
 @tests_bp.route('/<string:test_id>/publish', methods=['POST'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def publish_test(test_id):
     test, error = get_test_or_404(test_id)
@@ -131,7 +131,7 @@ def publish_test(test_id):
 
 
 @tests_bp.route('/<string:test_id>/questions', methods=['GET'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def list_questions_in_test(test_id):
     test, error = get_test_or_404(test_id)
@@ -143,7 +143,7 @@ def list_questions_in_test(test_id):
 
 
 @tests_bp.route('/<string:test_id>/questions', methods=['POST'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 @require_fields('question_type')
 def add_question_to_test(test_id):
@@ -174,7 +174,7 @@ def add_question_to_test(test_id):
 
 
 @tests_bp.route('/<string:test_id>/questions/<string:question_id>', methods=['PATCH'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def update_question_in_test(test_id, question_id):
     test, error = get_test_or_404(test_id)
@@ -203,7 +203,7 @@ def update_question_in_test(test_id, question_id):
 
 
 @tests_bp.route('/<string:test_id>/questions/<string:question_id>', methods=['DELETE'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 def remove_question_from_test(test_id, question_id):
     test, error = get_test_or_404(test_id)
@@ -226,7 +226,7 @@ def remove_question_from_test(test_id, question_id):
 
 
 @tests_bp.route('/<string:test_id>/assign', methods=['POST'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 @require_fields('user_email')
 def assign_test_to_user(test_id):
@@ -249,7 +249,7 @@ def assign_test_to_user(test_id):
 
 
 @tests_bp.route('/<string:test_id>/unassign', methods=['POST'])
-@jwt_required()
+@login_required
 @role_required(UserRole.TEST_MANAGER)
 @require_fields('user_id')
 def unassign_test_from_user(test_id):
