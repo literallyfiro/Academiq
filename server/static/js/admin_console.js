@@ -7,7 +7,7 @@ async function fetchRegistrationRequests() {
     const alertContainer = document.getElementById('alertContainer');
 
     try {
-        const response = await fetch('/api/registration-requests');
+        const response = await fetch('/registration-requests');
         const result = await response.json();
 
         if (result.success && result.data.length > 0) {
@@ -54,7 +54,7 @@ async function processRequest(userId, action) {
     }
 
     try {
-        const response = await fetch(`/api/registration-requests/${userId}/${action}`, {
+        const response = await fetch(`/registration-requests/${userId}/${action}`, {
             method: 'POST',
         });
         const result = await response.json();
