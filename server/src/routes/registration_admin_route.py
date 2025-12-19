@@ -1,8 +1,6 @@
 from flask import Blueprint, jsonify
 from flask_login import login_required
 
-#from flask_jwt_extended import jwt_required
-
 from decorators import role_required
 from models.user import User, UserRole, RegistrationRequestStatus
 
@@ -28,7 +26,7 @@ def get_registration_requests():
 
 
 @reg_bp.route('/<string:user_id>/approve', methods=['POST'])
-#@jwt_required()
+@login_required
 @role_required(UserRole.ADMIN)
 def approve_registration_request(user_id):
     user = User.objects(id=user_id, registration_request_status=RegistrationRequestStatus.PENDING).first()
@@ -42,7 +40,7 @@ def approve_registration_request(user_id):
 
 
 @reg_bp.route('/<string:user_id>/reject', methods=['POST'])
-#@jwt_required()
+@login_required
 @role_required(UserRole.ADMIN)
 def reject_registration_request(user_id):
     user = User.objects(id=user_id, registration_request_status=RegistrationRequestStatus.PENDING).first()
