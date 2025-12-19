@@ -3,10 +3,6 @@
     <div class="container-fluid">
         <a class="navbar-brand fw-bold text-primary ms-3" href="{{ url_for('web.dashboard') }}">AcademIQ</a>
 
-        <span class="navbar-text me-auto ms-3 d-none d-sm-block">
-            <i class="bi bi-person-badge me-1"></i> Role: <span class="fw-semibold">{{ user_data.role }}</span>
-        </span>
-
         <div class="d-flex order-lg-last">
             {% if user_data.role == 'ADMIN' %}
             <a href="{{ url_for('web.admin_dashboard') }}" class="btn btn-outline-danger me-2 fw-semibold">
@@ -15,9 +11,10 @@
             {% endif %}
 
             {% if user_data.role == 'TEST_MANAGER' or user_data.role == 'ADMIN' %}
-            <a href="https://localhost" class="btn btn-success me-2 fw-semibold">
+            <button type="button" class="btn btn-success me-2 fw-semibold" data-bs-toggle="modal"
+                    data-bs-target="#createTestModal">
                 <i class="bi bi-plus-circle me-1"></i> Create New Test
-            </a>
+            </button>
             {% endif %}
 
             <div class="dropdown">

@@ -16,7 +16,7 @@ class AutoGradeCommand(GradingCommand):
         self.response = response
 
     def execute(self) -> None:
-        validation = self.question.validate_answer(self.response.response_data)
+        validation = self.question.validate_answer(self.response.code_submitted)
 
         self.response.grading.is_graded = True
         self.response.grading.is_correct = validation.is_correct
