@@ -1,15 +1,22 @@
 {% extends "base.html" %}
 {% import 'macros/nav_macros.html' as nav %}
 
-{% block title %}Manage: {{ test_id }} | AcademIQ{% endblock %}
+{% block title %}{{ test.title }} Management | AcademIQ{% endblock %}
 
 {% block content %}
 
 {{ nav.render_navbar(user_data=current_user) }}
 
-<div class="container py-5" id="editorContainer" data-test-id="{{ test_id }}">
-    <div class="card border-0 bg-light shadow-sm mb-4">
+{% set published = test.status.endswith('PUBLISHED') %}
+
+<div class="container py-5">
+    <!-- Header -->
+    <div class="card border-0 shadow-sm mb-4">
         <div class="card-body d-flex justify-content-between align-items-center p-4">
+
+            {% set status_class = 'bg-success' if published else 'bg-secondary' %}
+            {% set status_text = 'PUBLISHED' if published else 'DRAFT' %}
+
             <div>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-1">
@@ -17,61 +24,146 @@
                         <li class="breadcrumb-item active">Test Management</li>
                     </ol>
                 </nav>
-                <h2 class="fw-bold mb-0" id="displayTitle">Loading Test...</h2>
-                <div id="statusContainer" class="mt-2">
-                    <span class="badge rounded-pill bg-secondary" id="statusBadge">DRAFT</span>
-                </div>
+                <h2 class="fw-bold mb-0" id="displayTitle">{{ test.title }}</h2>
+                <p class="text-muted mb-0" id="displayDescription">{{ test.description }}</p>
+
+                <span class="badge rounded-pill {{ status_class }} mt-2" id="statusBadge">
+                    {{ status_text }}
+                </span>
             </div>
+
             <div class="d-flex gap-2">
-                <button class="btn btn-outline-danger fw-semibold" id="deleteTestBtn">
-                    <i class="bi bi-trash me-1"></i> Delete
+                {% if not published %}
+                <button class="btn btn-outline-danger" id="deleteTestBtn">
+                    <i class="bi bi-trash me-1"></i>Delete
                 </button>
-                <button class="btn btn-success fw-bold px-4 shadow-sm" id="publishBtn">
-                    <i class="bi bi-send-check me-1"></i> Publish Test
+                <button class="btn btn-success px-4" id="publishBtn">
+                    <i class="bi bi-send-check me-1"></i>Publish
                 </button>
+                {% endif %}
             </div>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-lg-3">
-            <div class="list-group shadow-sm rounded-4 overflow-hidden mb-4" id="editorTabs" role="tablist">
-                <button class="list-group-item list-group-item-action active p-3" data-tab="settings" role="tab">
-                    <i class="bi bi-gear-wide-connected me-2"></i> General Settings
-                </button>
-                <button class="list-group-item list-group-item-action p-3" data-tab="question" role="tab">
-                    <i class="bi bi-code-slash me-2"></i> Editor
-                </button>
-                <button class="list-group-item list-group-item-action p-3" data-tab="assignments" role="tab">
-                    <i class="bi bi-people me-2"></i> User Access
-                </button>
-            </div>
+    <!-- Question Configuration -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-code-slash text-primary me-2"></i>Question Configuration
+            </h5>
         </div>
+        <div class="card-body p-4">
 
-        <div class="col-lg-9">
-            <div class="card shadow-sm rounded-4 border-0">
-                <div class="card-body p-4">
-                    <div id="tabContent">
-                        <div class="text-center py-5">
-                            <div class="spinner-border text-primary" role="status"></div>
-                        </div>
+            <div class="mb-4">
+                <label for="q_text" class="form-label fw-semibold">
+                    Problem Description <span class="text-danger">*</span>
+                </label>
+                <textarea class="form-control" id="q_text" rows="6" placeholder="Describe the coding problem..." {% if
+                          published %}disabled{% endif %}>{{ test.question.text or '' }}</textarea>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-3">
+                    <label for="q_language" class="form-label fw-semibold">Language</label>
+                    <select class="form-select font-monospace" id="q_language" {% if published %}disabled{% endif %}>
+                        <option value="" disabled {{
+                        'selected' if not test.question.language else '' }}>-- Select Language --</option>
+                        {% for lang in available_languages %}
+                        <option value="{{ lang }}" {{
+                        'selected' if test.question.language == lang else '' }}>
+                        {{ lang }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="q_test_duration" class="form-label fw-semibold">Total Test Duration</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="q_test_duration" {% if published %}disabled{%
+                               endif %}
+                               value="{{ (test.total_time_seconds / 60)|int }}">
+                        <span class="input-group-text">min</span>
                     </div>
                 </div>
-                <div class="card-footer bg-white border-top-0 p-4 text-end d-none" id="saveFooter">
-                    <button class="btn btn-primary btn-lg px-5 fw-bold" id="saveChangesBtn">
-                        Save Changes
-                    </button>
+
+                <div class="col-md-3">
+                    <label for="q_time" class="form-label fw-semibold">Runtime Time Limit</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" min="80" max="19999" id="q_time" {% if published
+                               %}disabled{% endif %}
+                               value="{{ test.question.time_limit_ms }}">
+                        <span class="input-group-text">ms</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label for="q_memory" class="form-label fw-semibold">Runtime Memory Limit</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" min="10" max="3096" id="q_memory" {% if published
+                               %}disabled{% endif %}
+                               value="{{ test.question.memory_limit_mb }}">
+                        <span class="input-group-text">MB</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="q_expected" class="form-label fw-semibold">Expected Output</label>
+                <input type="text" class="form-control" id="q_expected" placeholder="Exact stdout expected" {% if
+                       published %}disabled{% endif %}
+                       {% if test.question.expected_output %} value="{{ test.question.expected_output }}" {% endif %}>
+            </div>
+
+            <div class="mb-3">
+                <label for="q_starter" class="form-label fw-semibold">Starter Code</label>
+                <textarea class="form-control font-monospace bg-light" id="q_starter" rows="8" {% if published
+                          %}disabled{% endif %}
+                          placeholder="// Initial code template...">{% if test.question.starter_code %} {{ test.question.starter_code }} {% endif %}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Access -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-people text-primary me-2"></i>User Access
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="input-group mb-4">
+                <label for="userEmailInput"></label>
+                <input type="email" class="form-control" id="userEmailInput"
+                       placeholder="Enter user email to assign access...">
+                <button class="btn btn-primary px-4" id="assignBtn">
+                    <i class="bi bi-person-plus me-1"></i>Assign
+                </button>
+            </div>
+            <div id="userList">
+                <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary"></div>
+                    <p class="text-muted mt-2 mb-0">Loading users...</p>
                 </div>
             </div>
         </div>
     </div>
+
+    {% if not published %}
+    <div class="position-fixed bottom-0 end-0 p-4" style="z-index: 1000;">
+        <button class="btn btn-primary btn-lg shadow-lg px-5" id="saveChangesBtn">
+            <i class="bi bi-check-lg me-2"></i>Save Changes
+        </button>
+    </div>
+    {% endif %}
 </div>
+
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script>
-    const TEST_ID = "{{ test_id }}";
-</script>
 <script src="{{ url_for('static', filename='js/test_admin.js') }}"></script>
+<script>
+    const TEST_ID = "{{ test.id }}";
+</script>
 {% endblock %}

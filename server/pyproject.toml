@@ -13,4 +13,5 @@ dependencies = [
     "influxdb-client>=1.49.0",
     "mongoengine>=0.29.1",
     "redis==7.1.0",
+    "requests>=2.32.5",
 ]

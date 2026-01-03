@@ -1,10 +1,12 @@
 from urllib.parse import urlsplit
 
 import flask_login
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required
 
+from datetime import datetime, timezone
 from forms.auth_forms import LoginForm, RegistrationForm
+from models.question import Language
 from models.test import Test
 from models.user import User
 from password import hash_password
@@ -103,7 +105,40 @@ def manage_test(test_id: str):
     cur = flask_login.current_user
     if cur.role != 'TEST_MANAGER' and cur.role != 'ADMIN':
         return redirect(url_for('web.dashboard'))
-    return render_template("tests/test_management.html", test_id=test_id)
+
+    test = Test.objects(id=test_id).first()
+    if not test:
+        flash("Test not found.", "error")
+        return redirect(url_for('web.dashboard'))
+
+    available_languages = [lang.value for lang in Language]
+
+    return render_template("tests/test_management.html", test=test, available_languages=available_languages)
+
+
+@web_bp.route("/attempts/<string:attempt_id>/view")
+@login_required
+def view_attempt(attempt_id: str):
+    user = flask_login.current_user
+
+    assignment = user.get_assignment_by_attempt(attempt_id)
+    if not assignment:
+        flash("Test assignment not found.", "error")
+        return redirect(url_for('web.dashboard'))
+
+    attempt = assignment.attempt
+    if not attempt or str(attempt.attempt_id) != attempt_id:
+        flash("Test attempt not found.", "error")
+        return redirect(url_for('web.dashboard'))
+
+    test = assignment.test
+
+    return render_template(
+        "tests/view_attempt.html",
+        attempt=attempt,
+        assignment=assignment,
+        test=test
+    )
 
 
 @web_bp.route("/tests/<string:assignment_id>/view")
@@ -115,11 +150,7 @@ def view_assignment(assignment_id: str):
         flash("Test assignment not found.", "error")
         return redirect(url_for('web.dashboard'))
 
-    test = Test.objects(id=assignment.test_id).first()
-    if not test:
-        flash("Test assignment not found.", "error")
-        return redirect(url_for('web.dashboard'))
-
+    test = assignment.test
     return render_template("tests/take_test_launcher.html", assignment=assignment, test=test)
 
 
@@ -143,27 +174,31 @@ def test_session(attempt_id: str):
         flash("Test assignment not found.", "error")
         return redirect(url_for('web.dashboard'))
 
-    test = Test.objects(id=assignment.test_id).first()
-    if not test:
-        flash("Test not found.", "error")
-        return redirect(url_for('web.dashboard'))
-
     # Calculate time remaining
-    import time
-    current_time = int(time.time())
-    expires_at = attempt.get('expires_at')
-    # time_remaining = max(0, int(expires_at) - current_time)
-    time_remaining = 100000
+    current_time = datetime.now(timezone.utc)
 
-    current_code = test.question.starter_code
+    expires_at_str = attempt.get('expires_at')
+    expires_at = datetime.fromisoformat(expires_at_str)
+
+    time_delta = expires_at - current_time
+    time_remaining = max(0, int(time_delta.total_seconds()))
+
+    if time_remaining <= 0:
+        time_remaining = 100000
+    # ---
+
+    current_code = assignment.test.question.starter_code
     if attempt.get('code_submitted') is not None:
         current_code = attempt.get('code_submitted')
+
+    current_app.logger.info(f"Time remaining: {time_remaining} seconds")
+    current_app.logger.info(f"Current code: {current_code}")
 
     return render_template(
         "tests/take_session.html",
         attempt_id=attempt_id,
         assignment=assignment,
-        test=test,
+        test=assignment.test,
         time_remaining=time_remaining,
         current_code=current_code
     )

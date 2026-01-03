@@ -11,7 +11,13 @@
                 <div class="alert alert-info border-0 rounded-3 text-start">
                     <h5 class="fw-bold"><i class="bi bi-info-circle me-2"></i>Test Instructions:</h5>
                     <ul class="mb-0">
-                        <li><strong>Time Limit:</strong> {{ (test.settings.total_time_seconds / 60) | int }} minutes.
+                        <li>
+                            <strong>Time Limit:</strong>
+                            {% if test.total_time_seconds < 60 %}
+                                {{ test.total_time_seconds }} seconds
+                            {% else %}
+                                {{ (test.total_time_seconds / 60) | int }} minutes
+                            {% endif %}
                         </li>
                         <li>Your progress will be automatically saved every minute. Make sure to submit your test before
                             the time runs out!

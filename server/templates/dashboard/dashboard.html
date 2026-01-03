@@ -13,7 +13,8 @@
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="alert alert-warning text-center rounded-4 p-4 shadow-sm mt-4" role="alert">
-                <h4 class="alert-heading fw-bold">Registration Status: {{ current_user.registration_request_status }}</h4>
+                <h4 class="alert-heading fw-bold">Registration Status: {{ current_user.registration_request_status
+                    }}</h4>
                 {% if current_user.registration_request_status == 'PENDING' %}
                 <p class="mb-0">Your account is currently awaiting admin approval. You will gain full access once
                     approved.</p>
@@ -81,9 +82,14 @@
 
                 <div class="d-flex justify-content-between align-items-center mt-3">
                     {% if not test.attempt %}
-                    <a href="{{ url_for('web.view_assignment', assignment_id=test.id) }}" class="btn btn-primary btn-sm fw-semibold">View</a>
+                    <a href="{{ url_for('web.view_assignment', assignment_id=test.id) }}"
+                       class="btn btn-primary btn-sm fw-semibold">View</a>
                     {% else %}
                     <span class="badge bg-secondary py-2 px-3 fw-semibold">Completed</span>
+                    <a href="{{ url_for('web.view_attempt', attempt_id=test.attempt.attempt_id) }}"
+                       class="btn btn-outline-primary btn-sm fw-semibold">
+                        <i class="bi bi-eye me-1"></i> Review Attempt
+                    </a>
                     {% endif %}
                 </div>
             </div>
