@@ -24,16 +24,16 @@ class RedisClient:
             return json.loads(data)
         return None
 
-    def save_attempt(self, attempt_id: str, attempt_data: Dict[str, Any], ttl: int = DEFAULT_TTL):
+    def save_attempt(self, attempt_id: str, attempt_data: Dict[str, Any]):
         self.client.setex(
             f"attempt:{attempt_id}",
-            ttl,
+            DEFAULT_TTL,
             json.dumps(attempt_data)
         )
 
         user_id = attempt_data.get('user_id')
 
-        self.client.setex(f"active_attempt:{user_id}", ttl, attempt_id)
+        self.client.setex(f"active_attempt:{user_id}", DEFAULT_TTL, attempt_id)
 
     def delete_attempt(self, attempt_id: str):
         attempt_data = self.get_attempt(attempt_id)

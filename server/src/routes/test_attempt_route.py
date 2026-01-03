@@ -1,18 +1,31 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from datetime import datetime, timezone, timedelta
 import logging
 import flask_login
 from bson.objectid import ObjectId
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 from flask_login import login_required
 
 from decorators import require_fields
-from models.test import Test, TestStatus, TestSettings
+from models.question import ValidationResult
+from models.test import Test, TestStatus
 from models.test_assignment import TestAttempt, TestAttemptStatus, TestAnswer
+from models.user import User
 from redis_client import redis_client
 
 test_attempt_bp = Blueprint('test-attempts', __name__)
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setLevel(logging.INFO)
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+
+executor = ThreadPoolExecutor(max_workers=4)
 
 
 def convert_attempt_to_embedded(redis_data: dict, assignment_id: str) -> TestAttempt:
@@ -46,8 +59,8 @@ def start_test_attempt(assignment_id: str):
     if not assignment:
         return jsonify(success=False, message="Test assignment not found"), 404
 
-    test = Test.objects(id=assignment.test_id, status=TestStatus.PUBLISHED).first()
-    if not test:
+    test = assignment.test
+    if test.status != TestStatus.PUBLISHED:
         return jsonify(success=False, message="Test not found or not published"), 404
 
     active_attempt = redis_client.get_active_attempt(str(user.id))
@@ -58,13 +71,11 @@ def start_test_attempt(assignment_id: str):
             data={"attempt_id": active_attempt['attempt_id']}
         ), 400
 
-    settings: TestSettings = test.settings
-    now = datetime.now(timezone.utc)
-
     if assignment.attempt is not None:
         return jsonify(success=False, message="Test assignment has already been attempted"), 400
 
-    delta = timedelta(seconds=settings.total_time_seconds)
+    now = datetime.now(timezone.utc)
+    delta = timedelta(seconds=test.total_time_seconds)
     ttl_seconds = int(delta.total_seconds())
 
     if ttl_seconds <= 0:
@@ -82,13 +93,12 @@ def start_test_attempt(assignment_id: str):
         'code_submitted': None
     }
 
-    redis_client.save_attempt(new_attempt_id, attempt_data, ttl=ttl_seconds)
+    redis_client.save_attempt(new_attempt_id, attempt_data)
 
     return jsonify(
         success=True,
         message="Test attempt session created successfully",
         data={
-            # "attempt_token": token,
             "attempt_id": new_attempt_id,
             "expires_in": ttl_seconds,
             "test": test.to_dict()
@@ -125,8 +135,18 @@ def submit_answer(attempt_id: str):
     try:
         test_attempt = convert_attempt_to_embedded(attempt, assignment_id)
         assignment.attempt = test_attempt
-        #assignment.attempt.answer.validation_result = None
+        assignment.attempt.status = TestAttemptStatus.IN_REVIEW
         user.save()
+
+        # Submit validation to background thread
+        executor.submit(
+            validate_and_grade_attempt,
+            current_app.app_context(),
+            str(user.id),
+            assignment_id,
+            attempt_id,
+            code_submitted
+        )
 
         redis_client.delete_attempt(attempt_id)
     except Exception as e:
@@ -136,6 +156,38 @@ def submit_answer(attempt_id: str):
 
     return jsonify(success=True, message="Answer submitted successfully",
                    data={"attempt_id": str(test_attempt.attempt_id)}), 200
+
+
+def validate_and_grade_attempt(app_context, user_id: str, assignment_id: str, attempt_id: str, code_submitted: str):
+    """Background task to validate and grade the attempt"""
+    app_context.push()
+    try:
+        user = User.objects(id=user_id).first()
+        if not user:
+            logger.error(f"User {user_id} not found in background validation")
+            return
+
+        assignment = user.get_assigned_test(assignment_id=assignment_id)
+        if not assignment:
+            logger.error(f"Assignment {assignment_id} not found in background validation")
+            return
+
+        logger.info(f"Starting code validation for attempt {attempt_id}: code submitted: {code_submitted}")
+
+        try:
+            val = assignment.test.question.validate_answer(code_submitted, attempt_id)
+            logger.info(f"Code validation result for attempt {attempt_id}: {val.to_dict()}")
+
+            assignment.attempt.answer.validation_result = val
+            assignment.attempt.status = TestAttemptStatus.GRADED
+            user.save()
+        except Exception as e:
+            assignment.attempt.status = TestAttemptStatus.INTERNAL_ERROR
+            user.save()
+            logger.error(f"Error during code validation for attempt {attempt_id}: {e}", exc_info=True)
+
+    except Exception as e:
+        logger.error(f"Error in background validation for attempt {attempt_id}: {e}", exc_info=True)
 
 
 @test_attempt_bp.route('/attempts/<string:attempt_id>/abandon', methods=['POST'])

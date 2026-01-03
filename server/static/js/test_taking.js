@@ -2,9 +2,13 @@ let autoSaveInterval;
 
 require.config({paths: {'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs'}});
 require(['vs/editor/editor.main'], function () {
+    let skip = false;
+    if (CURRENT_CODE === null) {
+        skip = true;
+    }
     window.editor = monaco.editor.create(document.getElementById('editorContainer'), {
-        value: CURRENT_CODE,
-        language: 'python',
+        value: skip ? "" : CURRENT_CODE,
+        language: LANGUAGE_ALIAS,
         theme: 'vs-dark',
         automaticLayout: true,
         fontSize: 14,

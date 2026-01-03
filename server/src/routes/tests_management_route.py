@@ -1,7 +1,7 @@
 from datetime import timezone
 from typing import Optional
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
 
 from decorators import role_required, require_fields
@@ -55,6 +55,8 @@ def create_test():
         description=json_data["description"],
         created_by=current_user.id
     )
+
+    test.question = Question()
     test.save()
 
     return jsonify(
@@ -78,44 +80,6 @@ def get_test(test_id):
     ), 200
 
 
-@tests_bp.route('/<string:test_id>/settings', methods=['PATCH'])
-@login_required
-@role_required(UserRole.TEST_MANAGER)
-def update_test_settings(test_id):
-    test, error = get_test_or_404(test_id)
-    if error:
-        return error
-
-    can_modify, error = check_test_status(test)
-    if not can_modify:
-        return error
-
-    json_data = request.get_json() or {}
-
-    settings_data = json_data.get("settings", {})
-    if not settings_data:
-        return jsonify(success=False, message="No settings data provided"), 400
-
-    max_attempts = int(settings_data.get("max_attempts"))
-    if max_attempts is None or max_attempts <= 0:
-        return jsonify(success=False, message="max_attempts must be a positive integer"), 400
-
-    points = int(settings_data.get("max_points"))
-    if points is None or not isinstance(points, (int, float)) or points < 0 or points > 100:
-        return jsonify(success=False, message="max_points must be a non-negative number and at most 100"), 400
-
-    test.settings.enforce_fullscreen = bool(settings_data.get("enforce_fullscreen", test.settings.enforce_fullscreen))
-    test.settings.total_time_seconds = int(settings_data.get("total_time_seconds", test.settings.total_time_seconds))
-
-    test.updated_at = datetime.now(timezone.utc)
-    test.save()
-
-    return jsonify(
-        success=True,
-        data=test.to_json()
-    ), 200
-
-
 @tests_bp.route('/<string:test_id>', methods=['DELETE'])
 @login_required
 @role_required(UserRole.TEST_MANAGER)
@@ -127,6 +91,11 @@ def delete_test(test_id):
     can_modify, error = check_test_status(test)
     if not can_modify:
         return error
+
+    # For every assigned user, remove the test assignment
+    assigned_users = User.objects(assigned_tests__test=test)
+    for user in assigned_users:
+        user.update(pull__assigned_tests__test=test)
 
     test.delete()
     return jsonify(success=True, message="Test deleted successfully"), 200
@@ -170,17 +139,18 @@ def update_question_in_test(test_id):
     question = test.question
     json_data = request.get_json() or {}
 
-    if not question:
+    if not question.text:
         question_text = json_data.get("text", "")
         if not question_text:
             return jsonify(success=False, message="Question text is required to create a new question"), 400
-        question = Question(text=question_text)
-        test.question = question
+        question.text = question_text
 
     # Update question fields
     for key, value in json_data.items():
         if hasattr(question, key):
             setattr(question, key, value)
+
+    test.total_time_seconds = json_data.get("total_time_seconds", test.total_time_seconds)
 
     test.updated_at = datetime.now(timezone.utc)
     test.save()
@@ -203,10 +173,10 @@ def assign_test_to_user(test_id):
     if error:
         return error
 
-    if any(str(a.test_id) == str(test.id) for a in user.assigned_tests):
+    if any(str(a.test.id) == str(test.id) for a in user.assigned_tests):
         return jsonify(success=False, message="Test already assigned to user"), 400
 
-    user.update(push__assigned_tests=TestAssignment(test_id=test.id))  # Atomic update
+    user.update(push__assigned_tests=TestAssignment(test=test))
 
     return jsonify(success=True, message="Test assigned to user successfully"), 200
 
@@ -226,14 +196,14 @@ def unassign_test_from_user(test_id):
     if error:
         return error
 
-    if all(str(a.test_id) != str(test.id) for a in user.assigned_tests):
+    if all(str(a.test.id) != str(test.id) for a in user.assigned_tests):
         return jsonify(success=False, message="Test is not assigned to user"), 400
 
     for assignment in user.assigned_tests:
         if assignment.attempt:
             return jsonify(success=False, message="Cannot unassign test with active attempts"), 400
 
-    user.update(pull__assigned_tests__test_id=test.id)
+    user.update(pull__assigned_tests__test=test)
 
     return jsonify(success=True, message="Test unassigned from user successfully"), 200
 
@@ -246,7 +216,8 @@ def list_assigned_users(test_id):
     if error:
         return error
 
-    assigned_users = User.objects(assigned_tests__test_id=test.id)
+    # assigned_users = User.objects(assigned_tests__test_id=test.id)
+    assigned_users = User.objects(assigned_tests__test=test)
     users_data = [
         {
             "id": str(user.id),

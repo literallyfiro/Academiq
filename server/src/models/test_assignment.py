@@ -5,12 +5,14 @@ from bson import ObjectId
 from mongoengine import *
 
 from models.question import ValidationResult
+from models.test import Test
 
 
 class TestAttemptStatus(str, Enum):
     IN_REVIEW = "IN_REVIEW"
     GRADED = "GRADED"
     ABANDONED = "ABANDONED"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
 
 
 class TestAnswer(EmbeddedDocument):
@@ -30,7 +32,7 @@ class TestAttempt(EmbeddedDocument):
 
 class TestAssignment(EmbeddedDocument):
     id = ObjectIdField(required=True, default=ObjectId)
-    test_id = ObjectIdField(required=True)
+    test = ReferenceField(Test, required=True)
     assigned_at = DateTimeField(default=datetime.utcnow)
     attempt = EmbeddedDocumentField(TestAttempt, null=True)
 
