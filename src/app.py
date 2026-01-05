@@ -1,12 +1,15 @@
 import os
+import signal
+import sys
 
 from flask import Flask
 from flask_login import LoginManager
 
 from config import Config
-from mongoengine import connect
+from mongoengine import connect, disconnect
 
 from models.user import User, RegistrationRequestStatus, UserRole
+from redis_client import redis_client
 from routes import register_blueprints
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,6 +66,30 @@ def create_test_users():
         test.save()
 
 
+def signal_handler(signum, frame):
+    print("Shutting down...")
+    try:
+        disconnect()  # Disconnect MongoDB
+        print("MongoDB disconnected")
+    except Exception as e:
+        print(f"Error disconnecting MongoDB: {e}")
+
+    try:
+        redis_client.close()
+        print("Redis connection closed")
+    except Exception as e:
+        print(f"Error closing Redis connection: {e}")
+
+    sys.exit(0)
+
+
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, signal_handler)
+    signal.signal(signal.SIGINT, signal_handler)
+
     application = create_app()
-    application.run(host='0.0.0.0', port=Config.PORT, debug=Config.DEBUG)
+
+    from waitress import serve
+
+    serve(application, host="0.0.0.0", port=Config.PORT)
+    # application.run(host='0.0.0.0', port=Config.PORT, debug=Config.DEBUG) # For development only

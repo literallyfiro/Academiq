@@ -59,5 +59,8 @@ class RedisClient:
                 self.clear_active_attempt_index(user_id)
         return None
 
+    def close(self):
+        self.client.close()
+
 
 redis_client = RedisClient()
