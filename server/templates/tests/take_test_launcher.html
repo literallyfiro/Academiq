@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-4 p-4 text-center">
+                <h1 class="fw-bold text-primary mb-3">{{ test.title }}</h1>
+                <p class="lead text-muted">{{ test.description }}</p>
+
+                <div class="alert alert-info border-0 rounded-3 text-start">
+                    <h5 class="fw-bold"><i class="bi bi-info-circle me-2"></i>Test Instructions:</h5>
+                    <ul class="mb-0">
+                        <li>
+                            <strong>Time Limit:</strong>
+                            {% if test.total_time_seconds < 60 %}
+                                {{ test.total_time_seconds }} seconds
+                            {% else %}
+                                {{ (test.total_time_seconds / 60) | int }} minutes
+                            {% endif %}
+                        </li>
+                        <li>Your progress will be automatically saved every minute. Make sure to submit your test before
+                            the time runs out!
+                        </li>
+                    </ul>
+                </div>
+
+                <button id="startAttemptBtn" class="btn btn-primary btn-lg px-5 fw-bold shadow">
+                    Start Test Now
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('startAttemptBtn').addEventListener('click', async () => {
+        try {
+            const response = await fetch(`/test-attempts/attempts/{{ assignment.id }}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                alert(error.message || 'Failed to start test');
+                return;
+            }
+
+            const result = await response.json();
+
+            if (result.success) {
+                sessionStorage.setItem('attempt_id', result.data.attempt_id);
+                window.location.href = `/tests/session/${result.data.attempt_id}`;
+            } else {
+                alert(result.message || 'Failed to start test');
+            }
+        } catch (e) {
+            alert('Error starting test: ' + e.message);
+        }
+    });
+</script>
+{% endblock %}

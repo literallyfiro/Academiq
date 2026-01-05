@@ -1,6 +1,5 @@
 from datetime import datetime
 from enum import Enum
-from typing import Optional
 
 from mongoengine import *
 
@@ -12,28 +11,27 @@ class TestStatus(str, Enum):
     PUBLISHED = "PUBLISHED"
 
 
-class TestSettings(EmbeddedDocument):
-    enforce_fullscreen = BooleanField(default=False)
-    detect_tab_switch = BooleanField(default=False)
-    disable_copy_paste = BooleanField(default=False)
-    randomize_questions = BooleanField(default=False)
-    total_time_seconds = IntField(default=0)  # 0 = no time limit
-    max_attempts = IntField(default=1)
-
-
 class Test(Document):
     title = StringField(required=True, unique=True)
     description = StringField()
     created_by = ObjectIdField(required=True)
     status = EnumField(TestStatus, default=TestStatus.DRAFT)
-    questions = ListField(EmbeddedDocumentField(Question))
-    settings = EmbeddedDocumentField(TestSettings, default=TestSettings)
+    question = EmbeddedDocumentField(Question, required=False)
     created_at = DateTimeField(default=datetime.utcnow)
     updated_at = DateTimeField(default=datetime.utcnow)
+    published_at = DateTimeField()
+    total_time_seconds = IntField(default=3000)  # Default to 50 minutes
 
-    def find_question(self, question_id: str) -> Optional[Question]:
-        """Find a question in a test by ID"""
-        for question in self.questions:
-            if str(question.id) == question_id:
-                return question
-        return None
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "title": self.title,
+            "description": self.description,
+            "created_by": str(self.created_by),
+            "status": self.status.value,
+            "question": self.question.to_dict() if self.question else None,
+            "total_time_seconds": self.total_time_seconds,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+            "published_at": self.published_at.isoformat() if self.published_at else None,
+        }
