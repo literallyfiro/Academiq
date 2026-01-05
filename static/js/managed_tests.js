@@ -1,14 +1,15 @@
 async function loadManagedTests() {
+    const alertContainer = document.getElementById('alertContainer');
     const container = document.getElementById('test-list-container');
     if (!container) return;
 
     try {
-        const response = await fetch('/tests-management/', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        }).then(res => res.json());
+        const response = await api.tests.getManagedTests();
+        if (!response.success) {
+            showAlert(alertContainer, 'Error loading tests. Please try again later.', 'danger');
+            return;
+        }
+
         const tests = response.data;
 
         if (!tests || tests.length === 0) {
@@ -68,5 +69,4 @@ async function loadManagedTests() {
     }
 }
 
-// Initialize on page load
 document.addEventListener('DOMContentLoaded', loadManagedTests);

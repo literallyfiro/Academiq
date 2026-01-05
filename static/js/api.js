@@ -54,6 +54,10 @@ const api = {
     },
 
     tests: {
+        async getManagedTests() {
+            return api.request("/tests-management/");
+        },
+
         async createTest(title, description) {
             return api.request("/tests-management/create", {
                 method: "POST",
@@ -104,10 +108,28 @@ const api = {
             return api.request(`/test-attempts/attempts/${assignmentId}`, {
                 method: "POST",
             });
+        },
+
+        async saveProgress(assignmentId, code) {
+            return api.request(`/test-attempts/attempts/${assignmentId}/save-progress`, {
+                method: "POST",
+                body: JSON.stringify({code_submitted: code}),
+            });
+        },
+
+        async submitAttempt(assignmentId, code) {
+            return api.request(`/test-attempts/attempts/${assignmentId}/submit`, {
+                method: "POST",
+                body: JSON.stringify({code_submitted: code}),
+            });
+        },
+
+        async abandonAttempt(assignmentId) {
+            return api.request(`/test-attempts/attempts/${assignmentId}/abandon`, {
+                method: "POST",
+            });
         }
     }
-
-
 };
 
 function showAlert(container, message, type, timeout = 20000) {

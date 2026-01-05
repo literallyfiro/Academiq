@@ -43,15 +43,7 @@ async function saveProgress(index) {
 
     const code = window.editor.getValue(index);
     try {
-        await fetch(`/test-attempts/attempts/${ASSIGNMENT_ID}/save-progress`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                code_submitted: code
-            })
-        });
+        await api.attempts.saveProgress(ASSIGNMENT_ID, code);
         console.log('Progress auto-saved');
     } catch (e) {
         console.error('Auto-save failed:', e);
@@ -69,17 +61,9 @@ async function submitTest() {
     clearInterval(autoSaveInterval);
 
     try {
-        const response = await fetch(`/test-attempts/attempts/${ASSIGNMENT_ID}/submit`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({code_submitted: code})
-        });
+        const result = await api.attempts.submitAttempt(ASSIGNMENT_ID, code);
 
-        const result = await response.json();
-
-        if (response.ok && result.success) {
+        if (result.success) {
             sessionStorage.removeItem('assignment_id');
             window.location.href = '/dashboard';
         } else {
@@ -102,16 +86,8 @@ document.getElementById('abandonBtn').addEventListener('click', async () => {
     clearInterval(autoSaveInterval);
 
     try {
-        const response = await fetch(`/test-attempts/attempts/${ASSIGNMENT_ID}/abandon`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        });
-
-        const result = await response.json();
-
-        if (response.ok && result.success) {
+        const result = await api.attempts.abandonAttempt(ASSIGNMENT_ID);
+        if (result.success) {
             sessionStorage.removeItem('assignment_id');
             window.location.href = '/dashboard';
         } else {
