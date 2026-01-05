@@ -3,6 +3,7 @@ name: academiq
 services:
   app:
     build: .
+    container_name: academiq_app
     ports:
       - "5000:5000"
     environment:
@@ -14,12 +15,12 @@ services:
       - SECRET_KEY=${SECRET_KEY:-dev-secret-key}
       - DEBUG=${DEBUG:-true}
     depends_on:
-      - mongo
-      - redis
+      - academiq_mongo
+      - academiq_redis
     volumes:
       - ./uploads:/app/uploads
 
-  mongo:
+  academiq_mongo:
     image: mongo:7
     container_name: academiq_mongo
     ports:
@@ -29,7 +30,7 @@ services:
     environment:
       - MONGO_INITDB_DATABASE=exam_platform
 
-  redis:
+  academiq_redis:
     image: redis:7-alpine
     container_name: academiq_redis
     ports:
