@@ -14,15 +14,15 @@
 
 <div id="flash-container" class="position-fixed top-0 end-0 p-3" style="z-index:1050;">
     {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    {% set catmap = {'message':'primary', 'error':'danger', 'info':'info', 'warning':'warning', 'success':'success'} %}
-    {% for category, message in messages %}
-    {% set bs = catmap.get(category, 'primary') %}
-    <div class="alert alert-{{ bs }} fade show" role="alert">
-        {{ message }}
-    </div>
-    {% endfor %}
-    {% endif %}
+        {% if messages %}
+            {% set catmap = {'message':'primary', 'error':'danger', 'info':'info', 'warning':'warning', 'success':'success'} %}
+            {% for category, message in messages %}
+                {% set bs = catmap.get(category, 'primary') %}
+                <div class="alert alert-{{ bs }} fade show" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
     {% endwith %}
 </div>
 
@@ -33,23 +33,27 @@
                 <h5 class="modal-title fw-bold" id="createTestModalLabel">
                     <i class="bi bi-journal-plus me-2"></i>Create New Test
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
             </div>
             <form id="createTestForm">
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label for="modalTestTitle" class="form-label fw-semibold">Test Title</label>
-                        <input type="text" class="form-control" id="modalTestTitle" placeholder="e.g., Final Python Exam" required>
+                        <input type="text" class="form-control" id="modalTestTitle"
+                               placeholder="e.g., Final Python Exam" required>
                     </div>
                     <div class="mb-3">
                         <label for="modalTestDescription" class="form-label fw-semibold">Description</label>
-                        <textarea class="form-control" id="modalTestDescription" rows="3" placeholder="Briefly describe the purpose of this test..."></textarea>
+                        <textarea class="form-control" id="modalTestDescription" rows="3"
+                                  placeholder="Briefly describe the purpose of this test..."></textarea>
                     </div>
                     <div id="modalAlertContainer"></div>
                 </div>
                 <div class="modal-footer border-top-0 px-4 pb-4">
                     <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success px-4 fw-bold" id="confirmCreateBtn">Create Test</button>
+                    <button type="submit" class="btn btn-success px-4 fw-bold" id="confirmCreateBtn">Create Test
+                    </button>
                 </div>
             </form>
         </div>

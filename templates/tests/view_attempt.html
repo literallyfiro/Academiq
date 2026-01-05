@@ -4,166 +4,168 @@
 {% block title %}Attempt Review: {{ test.title }}{% endblock %}
 
 {% block content %}
-{{ nav.render_navbar(user_data=current_user) }}
+    {{ nav.render_navbar(user_data=current_user) }}
 
-<div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
-                    <li class="breadcrumb-item active">Attempt Review</li>
-                </ol>
-            </nav>
-            <h2 class="fw-bold mb-0">{{ test.title }}</h2>
-            <p class="text-muted">{{ test.description }}</p>
-        </div>
+    <div class="container py-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+                        <li class="breadcrumb-item active">Attempt Review</li>
+                    </ol>
+                </nav>
+                <h2 class="fw-bold mb-0">{{ test.title }}</h2>
+                <p class="text-muted">{{ test.description }}</p>
+            </div>
 
-        {% if attempt.status.endswith('ABANDONED') %}
-        <span class="badge rounded-pill bg-warning px-3 py-2 fs-6">
+            {% if attempt.status.endswith('ABANDONED') %}
+                <span class="badge rounded-pill bg-warning px-3 py-2 fs-6">
             Abandoned
         </span>
-        {% elif attempt.status.endswith('IN_REVIEW') %}
-        <span class="badge rounded-pill bg-secondary px-3 py-2 fs-6">
+            {% elif attempt.status.endswith('IN_REVIEW') %}
+                <span class="badge rounded-pill bg-secondary px-3 py-2 fs-6">
             In review...
         </span>
-        {% elif attempt.status.endswith('INTERNAL_ERROR') %}
-        <span class="badge rounded-pill bg-danger px-3 py-2 fs-6">
+            {% elif attempt.status.endswith('INTERNAL_ERROR') %}
+                <span class="badge rounded-pill bg-danger px-3 py-2 fs-6">
             Internal Server Error!!!!
         </span>
-        {% endif %}
-    </div>
-
-    <div class="row g-4">
-        <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-3">Attempt Details</h5>
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item d-flex justify-content-between px-0">
-                            <span class="text-muted">Start Time</span>
-                            <span class="fw-semibold">{{ attempt.start_time.strftime('%Y-%m-%d %H:%M:%S') }}</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between px-0">
-                            <span class="text-muted">End Time</span>
-                            <span class="fw-semibold">{{ attempt.end_time.strftime('%Y-%m-%d %H:%M:%S') if attempt.end_time else 'N/A' }}</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            {% if attempt.answer and attempt.answer.validation_result %}
-            {% set res = attempt.answer.validation_result %}
-            <div class="card border-0 shadow-sm rounded-4 bg-dark text-white">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-4">Validation Result</h5>
-
-                    <div class="text-center mb-4">
-                        {% if res.is_correct %}
-                        <i class="bi bi-check-circle-fill text-success display-4"></i>
-                        <h4 class="mt-2 fw-bold text-success">Passed</h4>
-                        <p class="small text-success">Your solution met all requirements.</p>
-                        {% else %}
-                        <i class="bi bi-x-circle-fill text-danger display-4"></i>
-                        <h4 class="mt-2 fw-bold text-danger">Failed</h4>
-
-                        <div class="d-inline-block px-3 py-1 rounded-pill bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 mt-2">
-                            <span class="small fw-bold uppercase">
-                                {% if not res.does_compile %}
-                                    <i class="bi bi-terminal-x me-1"></i> Compilation Error
-                                {% elif res.time_limit_exceeded %}
-                                    <i class="bi bi-hourglass-bottom me-1"></i> Time Limit Exceeded
-                                {% elif res.memory_limit_exceeded %}
-                                    <i class="bi bi-cpu me-1"></i> Memory Limit Exceeded
-                                {% elif res.err_sig %}
-                                    <i class="bi bi-exclamation-octagon me-1"></i> Runtime Error ({{ res.err_sig }})
-                                {% else %}
-                                    <i class="bi bi-clipboard-x me-1"></i> Wrong Output
-                                {% endif %}
-                            </span>
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <div class="row text-center g-2">
-                        <div class="col-6">
-                            <div class="p-2 rounded bg-secondary bg-opacity-25">
-                                <small class="d-block text-info">Memory</small>
-                                {% if res.max_memory_kb and res.max_memory_kb >= 10000 %}
-                                <span class="fw-bold">{{ (res.max_memory_kb / 1024) | round(2) }} MB</span>
-                                {% else %}
-                                <span class="fw-bold">{{ res.max_memory_kb or 0 }} KB</span>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="p-2 rounded bg-secondary bg-opacity-25">
-                                <small class="d-block text-info">Time</small>
-                                <span class="fw-bold">
-                                    {% set time_str = (res.max_time_ms or 0)|string %}
-                                    {% if time_str|length > 7 %}
-                                        {{ time_str[:7] }}
-                                    {% else %}
-                                        {{ res.max_time_ms or 0 }}
-                                    {% endif %}
-                                    ms
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
             {% endif %}
         </div>
 
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-                <div class="card-header bg-white py-3">
-                    <h5 class="fw-bold mb-0">Submitted Code</h5>
-                </div>
-                <div class="card-body bg-black p-0">
-                    <pre class="mb-0"><code class="language-{{ test.question.language.highlight_alias }}">{{ attempt.answer.code_submitted if attempt.answer else '# No code submitted' }}</code></pre>
-                </div>
-            </div>
-
-            {% if attempt.answer and attempt.answer.validation_result %}
-            <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-                <div class="card-header bg-white py-3">
-                    <h5 class="fw-bold mb-0">Execution Output (stdout)</h5>
-                </div>
-                <div class="card-body bg-black text-light font-monospace p-0">
-                    {% if res.stdout %}
-                    <pre class="mb-0"><code>{{ res.stdout }}</code></pre>
-                    {% else %}
-                    <span class="text-white">No output produced.</span>
-                    {% endif %}
-
-                    {% if res.err_sig %}
-                    <div class="mt-3 pt-3 border-top border-secondary">
-                        <h6 class="text-danger fw-bold">Error Signal:</h6>
-                        <code class="text-danger">{{ res.err_sig }}</code>
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">Attempt Details</h5>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span class="text-muted">Start Time</span>
+                                <span class="fw-semibold">{{ attempt.start_time.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span class="text-muted">End Time</span>
+                                <span class="fw-semibold">{{ attempt.end_time.strftime('%Y-%m-%d %H:%M:%S') if attempt.end_time else 'N/A' }}</span>
+                            </li>
+                        </ul>
                     </div>
-                    {% endif %}
                 </div>
+
+                {% if attempt.answer and attempt.answer.validation_result %}
+                    {% set res = attempt.answer.validation_result %}
+                    <div class="card border-0 shadow-sm rounded-4 bg-dark text-white">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-4">Validation Result</h5>
+
+                            <div class="text-center mb-4">
+                                {% if res.is_correct %}
+                                    <i class="bi bi-check-circle-fill text-success display-4"></i>
+                                    <h4 class="mt-2 fw-bold text-success">Passed</h4>
+                                    <p class="small text-success">Your solution met all requirements.</p>
+                                {% else %}
+                                    <i class="bi bi-x-circle-fill text-danger display-4"></i>
+                                    <h4 class="mt-2 fw-bold text-danger">Failed</h4>
+
+                                    <div class="d-inline-block px-3 py-1 rounded-pill bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 mt-2">
+                                        <span class="small fw-bold uppercase">
+                                            {% if not res.does_compile %}
+                                                <i class="bi bi-terminal-x me-1"></i> Compilation Error
+                                            {% elif res.time_limit_exceeded %}
+                                                <i class="bi bi-hourglass-bottom me-1"></i> Time Limit Exceeded
+                                            {% elif res.memory_limit_exceeded %}
+                                                <i class="bi bi-cpu me-1"></i> Memory Limit Exceeded
+                                            {% elif res.err_sig %}
+                                                <i class="bi bi-exclamation-octagon me-1"></i> Runtime Error (
+                                                {{ res.err_sig }})
+                                            {% else %}
+                                                <i class="bi bi-clipboard-x me-1"></i> Wrong Output
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="row text-center g-2">
+                                <div class="col-6">
+                                    <div class="p-2 rounded bg-secondary bg-opacity-25">
+                                        <small class="d-block text-info">Memory</small>
+                                        {% if res.max_memory_kb and res.max_memory_kb >= 10000 %}
+                                            <span class="fw-bold">{{ (res.max_memory_kb / 1024) | round(2) }} MB</span>
+                                        {% else %}
+                                            <span class="fw-bold">{{ res.max_memory_kb or 0 }} KB</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 rounded bg-secondary bg-opacity-25">
+                                        <small class="d-block text-info">Time</small>
+                                        <span class="fw-bold">
+                                            {% set time_str = (res.max_time_ms or 0)|string %}
+                                            {% if time_str|length > 7 %}
+                                                {{ time_str[:7] }}
+                                            {% else %}
+                                                {{ res.max_time_ms or 0 }}
+                                            {% endif %}
+                                            ms
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
             </div>
-            {% endif %}
+
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-bold mb-0">Submitted Code</h5>
+                    </div>
+                    <div class="card-body bg-black p-0">
+                        <pre class="mb-0"><code
+                                class="language-{{ test.question.language.highlight_alias }}">{{ attempt.answer.code_submitted if attempt.answer else '# No code submitted' }}</code></pre>
+                    </div>
+                </div>
+
+                {% if attempt.answer and attempt.answer.validation_result %}
+                    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="fw-bold mb-0">Execution Output (stdout)</h5>
+                        </div>
+                        <div class="card-body bg-black text-light font-monospace p-0">
+                            {% if res.stdout %}
+                                <pre class="mb-0"><code>{{ res.stdout }}</code></pre>
+                            {% else %}
+                                <span class="text-white">No output produced.</span>
+                            {% endif %}
+
+                            {% if res.err_sig %}
+                                <div class="mt-3 pt-3 border-top border-secondary">
+                                    <h6 class="text-danger fw-bold">Error Signal:</h6>
+                                    <code class="text-danger">{{ res.err_sig }}</code>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
         </div>
     </div>
-</div>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github-dark.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github-dark.min.css">
 
-<style>
-    pre code {
-        font-family: 'Fira Code', 'Courier New', Courier, monospace;
-        font-size: 0.9rem;
-    }
-</style>
+    <style>
+        pre code {
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+        }
+    </style>
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
-<script>hljs.highlightAll();</script>
-<script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script src="{{ url_for('static', filename='js/shared_events.js') }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/shared_events.js') }}"></script>
 {% endblock %}

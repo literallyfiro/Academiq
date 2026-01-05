@@ -3,50 +3,24 @@
 {% block title %}AcademIQ{% endblock %}
 
 {% block content %}
+    <header class="container-fluid hero-section min-vh-100 d-flex flex-column justify-content-center align-items-center">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8 text-center">
 
-<header class="container-fluid hero-section min-vh-100 d-flex flex-column justify-content-center align-items-center">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-8 text-center">
+                    <h1 class="display-3 fw-bolder mb-3 text-dark">AcademIQ</h1>
 
-                <h1 class="display-3 fw-bolder mb-3 text-dark">
-                   AcademIQ
-                </h1>
+                    <p class="lead text-secondary mb-5">
+                        Your personalized platform for creating, managing, and taking custom tests.
+                    </p>
 
-                <p class="lead text-secondary mb-5">
-                    Your personalized platform for creating, managing, and taking custom tests.
-                </p>
+                    <div class="d-grid gap-3 d-sm-flex justify-content-center">
+                        <a href="{{ url_for('web.register') }}" class="btn btn-primary btn-xl shadow-sm">Register</a>
+                        <a href="{{ url_for('web.login') }}" class="btn btn-outline-secondary btn-xl">Log In</a>
+                    </div>
 
-                <div class="d-grid gap-3 d-sm-flex justify-content-center">
-                    <a href="{{ url_for('web.register') }}" class="btn btn-primary btn-xl shadow-sm">
-                        Register
-                    </a>
-                    <a href="{{ url_for('web.login') }}" class="btn btn-outline-secondary btn-xl">
-                        Log In
-                    </a>
                 </div>
-
             </div>
         </div>
-    </div>
-</header>
-{% endblock %}
-
-{% block custom_styles %}
-<style>
-    .hero-section {
-        background-color: #ffffff;
-        /* Ensure the hero section takes up the full viewport height */
-        min-height: 100vh;
-        /* Padding is not needed here since we are using flexbox to center */
-        padding: 0;
-    }
-
-    .btn-xl {
-        padding: 1rem 2rem;
-        font-size: 1.25rem;
-        border-radius: 10px;
-        font-weight: 600;
-    }
-</style>
+    </header>
 {% endblock %}
