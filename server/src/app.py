@@ -1,7 +1,6 @@
 import os
 
 from flask import Flask
-from flask_jwt_extended import JWTManager
 from flask_login import LoginManager
 
 from config import Config
@@ -24,7 +23,6 @@ def create_app(config_class=Config):
 
     app.config.from_object(config_class)
 
-    JWTManager(app)
     login_manager.init_app(app)
     from models.user import User as UserModel
     login_manager.user_loader(UserModel.load_user)
