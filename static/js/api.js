@@ -54,21 +54,10 @@ const api = {
     },
 
     tests: {
-        async getTest(testId) {
-            return api.request(`/tests-management/${testId}`);
-        },
-
         async createTest(title, description) {
             return api.request("/tests-management/create", {
                 method: "POST",
                 body: JSON.stringify({title, description}),
-            });
-        },
-
-        async updateTestSettings(testId, settings) {
-            return api.request(`/tests-management/${testId}/settings`, {
-                method: "PATCH",
-                body: JSON.stringify(settings),
             });
         },
 

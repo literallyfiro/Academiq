@@ -1,7 +1,7 @@
 [project]
-name = "server"
-version = "0.1.0"
-description = "Add your description here"
+name = "AcademIQ"
+version = "1.0.0"
+description = "A simple test management and assessment platform."
 requires-python = ">=3.13"
 dependencies = [
     "bcrypt>=5.0.0",
