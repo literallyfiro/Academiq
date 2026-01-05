@@ -8,34 +8,36 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     assignBtn.addEventListener('click', handleAssign);
 
-    saveBtn.addEventListener('click', async () => {
-        if (!document.getElementById('q_text').value.trim()) {
-            alert("Problem description is required");
-            return;
-        }
+    if (saveBtn !== null) {
+        saveBtn.addEventListener('click', async () => {
+            if (!document.getElementById('q_text').value.trim()) {
+                alert("Problem description is required");
+                return;
+            }
 
-        saveBtn.disabled = true;
+            saveBtn.disabled = true;
 
-        const duration_seconds = document.getElementById('q_test_duration').value * 60;
+            const duration_seconds = document.getElementById('q_test_duration').value * 60;
 
-        try {
-            await api.tests.updateTestQuestion(TEST_ID, {
-                text: document.getElementById('q_text').value,
-                language: document.getElementById('q_language').value,
-                starter_code: document.getElementById('q_starter').value,
-                expected_output: document.getElementById('q_expected').value,
-                time_limit_ms: document.getElementById('q_time').value,
-                memory_limit_mb: document.getElementById('q_memory').value,
-                total_time_seconds: duration_seconds
-            });
+            try {
+                await api.tests.updateTestQuestion(TEST_ID, {
+                    text: document.getElementById('q_text').value,
+                    language: document.getElementById('q_language').value,
+                    starter_code: document.getElementById('q_starter').value,
+                    expected_output: document.getElementById('q_expected').value,
+                    time_limit_ms: document.getElementById('q_time').value,
+                    memory_limit_mb: document.getElementById('q_memory').value,
+                    total_time_seconds: duration_seconds
+                });
 
-            location.reload();
-        } catch (e) {
-            alert("Error: " + e.message);
-        } finally {
-            saveBtn.disabled = false;
-        }
-    });
+                location.reload();
+            } catch (e) {
+                alert("Error: " + e.message);
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+    }
 
     if (publishBtn !== null) {
         publishBtn.addEventListener('click', async () => {

@@ -97,7 +97,16 @@ const api = {
         async getAssignedUsers(testId) {
             return api.request(`/tests-management/${testId}/assigned-users`);
         }
+    },
+
+    attempts: {
+        async startAttempt(assignmentId) {
+            return api.request(`/test-attempts/attempts/${assignmentId}`, {
+                method: "POST",
+            });
+        }
     }
+
 
 };
 

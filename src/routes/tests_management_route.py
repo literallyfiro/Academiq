@@ -200,7 +200,7 @@ def unassign_test_from_user(test_id):
         return jsonify(success=False, message="Test is not assigned to user"), 400
 
     for assignment in user.assigned_tests:
-        if assignment.attempt:
+        if assignment.attempt is not None and str(assignment.test.id) == str(test.id):
             return jsonify(success=False, message="Cannot unassign test with active attempts"), 400
 
     user.update(pull__assigned_tests__test=test)

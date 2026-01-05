@@ -32,30 +32,20 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
 <script>
     document.getElementById('startAttemptBtn').addEventListener('click', async () => {
         try {
-            const response = await fetch(`/test-attempts/attempts/{{ assignment.id }}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
+            const response = await api.attempts.startAttempt('{{ assignment.id }}')
 
-            if (!response.ok) {
-                const error = await response.json();
-                alert(error.message || 'Failed to start test');
-                return;
-            }
-
-            const result = await response.json();
-
-            if (result.success) {
-                sessionStorage.setItem('attempt_id', result.data.attempt_id);
-                window.location.href = `/tests/session/${result.data.attempt_id}`;
+            if (response.success) {
+                sessionStorage.setItem('assignment_id', response.data.assignment_id);
+                window.location.href = `/tests/session/${response.data.assignment_id}`;
             } else {
-                alert(result.message || 'Failed to start test');
+                alert(response.message || 'Failed to start test');
             }
         } catch (e) {
             alert('Error starting test: ' + e.message);

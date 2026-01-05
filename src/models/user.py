@@ -42,7 +42,7 @@ class User(UserMixin, Document):
                     'id': str(assignment.id),
                     'test': assignment.test.to_dict(),
                     'assigned_at': assignment.assigned_at.isoformat(),
-                    'attempts_made': [str(attempt.attempt_id) for attempt in assignment.attempts_made],
+                    'attempt': assignment.attempt.to_dict(),
                     'due_date': assignment.due_date.isoformat() if assignment.due_date else None
                 }
                 for assignment in self.assigned_tests
@@ -60,11 +60,5 @@ class User(UserMixin, Document):
     def get_assigned_test(self, assignment_id):
         for assignment in self.assigned_tests:
             if str(assignment.id) == str(assignment_id):
-                return assignment
-        return None
-
-    def get_assignment_by_attempt(self, attempt_id):
-        for assignment in self.assigned_tests:
-            if assignment.attempt and str(assignment.attempt.attempt_id) == str(attempt_id):
                 return assignment
         return None

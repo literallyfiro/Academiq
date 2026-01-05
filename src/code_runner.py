@@ -116,21 +116,21 @@ class CodeEvaluationResponse:
         )
 
 
-def execute_code(code, basic_input, language, attempt_id, memory_limit_kb=246323, time_limit_sec=5):
+def execute_code(code, basic_input, language, assignment_id, memory_limit_kb=246323, time_limit_sec=5):
     data = {
         'source': code,
         'lang': language,
         'time_limit': time_limit_sec,
         'memory_limit': memory_limit_kb,
         'input': basic_input,
-        'context': str(attempt_id)
+        'context': str(assignment_id)
     }
     headers = {"client-secret": CLIENT_SECRET}
 
     resp = requests.post(CODE_EVALUATION_URL, json=data, headers=headers)
 
     jsonc = json.loads(resp.text)
-    current_app.logger.info(f"Code execution response for attempt_id {attempt_id}: {jsonc}")
+    current_app.logger.info(f"Code execution response for assignment id {assignment_id}: {jsonc}")
 
     return CodeEvaluationResponse.from_dict(jsonc)
 

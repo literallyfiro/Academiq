@@ -18,7 +18,7 @@ class ValidationResult(EmbeddedDocument):
     time_limit_exceeded = BooleanField(default=False)
     err_sig = StringField()
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self):
         return {
             "does_compile": self.does_compile,
             "is_correct": self.is_correct,
@@ -27,7 +27,7 @@ class ValidationResult(EmbeddedDocument):
             "stdout": self.stdout,
             "memory_limit_exceeded": self.memory_limit_exceeded,
             "time_limit_exceeded": self.time_limit_exceeded,
-            "err_sig": self.err_sig,
+            "err_sig": self.err_sig
         }
 
 
@@ -96,73 +96,7 @@ class Question(EmbeddedDocument):
     memory_limit_mb = IntField(default=200, min_value=10, max_value=4096)
     language = EnumField(Language, required=True, default=Language.PYTHON3)
 
-    # def validate_answer(self, code_submitted: str, attempt_id: str) -> ValidationResult:
-    #     if not code_submitted or code_submitted.strip() == "":
-    #         return ValidationResult(
-    #             does_compile=False,
-    #             is_correct=False,
-    #             max_memory_kb=0,
-    #             max_time_ms=0,
-    #             stdout="",
-    #             memory_limit_exceeded=False,
-    #             time_limit_exceeded=False
-    #         )
-    #
-    #     result = code_runner.execute_code(
-    #         code=code_submitted,
-    #         basic_input="",
-    #         language=self.language.value,
-    #         attempt_id=attempt_id,
-    #         memory_limit_kb=self.memory_limit_mb * 1024,
-    #         time_limit_sec=200,
-    #     )
-    #
-    #     he_id = result.he_id
-    #
-    #     time.sleep(5) # wait for code to be processed
-    #
-    #     status_result = code_runner.get_status(he_id)
-    #
-    #     does_compile = status_result.result.compile.status == "OK"
-    #     is_correct = False
-    #     if does_compile:
-    #         is_correct = True
-    #     memory_limit_exceeded = status_result.result.run.status == "MLE"
-    #     time_limit_exceeded = status_result.result.run.status == "TLE"
-    #     err_sig = status_result.result.run.status_detail if status_result.result.run.status == "RE" else None
-    #
-    #     if err_sig or memory_limit_exceeded or time_limit_exceeded:
-    #         is_correct = False
-    #
-    #     output_s3 = status_result.result.run.output
-    #     stdout = code_runner.download_output_from_s3(output_s3)
-    #
-    #     if self.expected_output:
-    #         if stdout.strip() != self.expected_output.strip():
-    #             is_correct = False
-    #
-    #     max_memory_kb = status_result.result.run.memory_used
-    #     if max_memory_kb is not None and max_memory_kb > self.memory_limit_mb * 1024:
-    #         memory_limit_exceeded = True
-    #         is_correct = False
-    #
-    #     time_used_ms = status_result.result.run.time_used
-    #     if time_used_ms is not None and time_used_ms > self.time_limit_ms:
-    #         time_limit_exceeded = True
-    #         is_correct = False
-    #
-    #     return ValidationResult(
-    #         does_compile=does_compile,
-    #         is_correct=is_correct,
-    #         max_memory_kb=max_memory_kb,
-    #         max_time_ms=time_used_ms,
-    #         stdout=stdout,
-    #         memory_limit_exceeded=memory_limit_exceeded,
-    #         time_limit_exceeded=time_limit_exceeded,
-    #         err_sig=err_sig,
-    #         expected_output=self.expected_output,
-    #     )
-    def validate_answer(self, code_submitted: str, attempt_id: str) -> ValidationResult:
+    def validate_answer(self, code_submitted: str, assignment_id: str) -> ValidationResult:
         # Handle empty submission
         if not code_submitted or code_submitted.strip() == "":
             return ValidationResult(
@@ -180,7 +114,7 @@ class Question(EmbeddedDocument):
             code=code_submitted,
             basic_input="",
             language=self.language.value,
-            attempt_id=attempt_id,
+            assignment_id=assignment_id,
             memory_limit_kb=self.memory_limit_mb * 1024,
             time_limit_sec=200,
         )
@@ -235,7 +169,7 @@ class Question(EmbeddedDocument):
             err_sig=err_sig
         )
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self):
         return {
             "id": str(self.id),
             "text": self.text,

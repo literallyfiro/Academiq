@@ -43,7 +43,7 @@ async function saveProgress(index) {
 
     const code = window.editor.getValue(index);
     try {
-        await fetch(`/test-attempts/attempts/${ATTEMPT_ID}/save-progress`, {
+        await fetch(`/test-attempts/attempts/${ASSIGNMENT_ID}/save-progress`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -69,7 +69,7 @@ async function submitTest() {
     clearInterval(autoSaveInterval);
 
     try {
-        const response = await fetch(`/test-attempts/attempts/${ATTEMPT_ID}/submit`, {
+        const response = await fetch(`/test-attempts/attempts/${ASSIGNMENT_ID}/submit`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -80,8 +80,7 @@ async function submitTest() {
         const result = await response.json();
 
         if (response.ok && result.success) {
-            sessionStorage.removeItem('attempt_id');
-            alert('Test submitted successfully!');
+            sessionStorage.removeItem('assignment_id');
             window.location.href = '/dashboard';
         } else {
             alert('Submission failed: ' + (result.message || 'Unknown error'));
@@ -103,7 +102,7 @@ document.getElementById('abandonBtn').addEventListener('click', async () => {
     clearInterval(autoSaveInterval);
 
     try {
-        const response = await fetch(`/test-attempts/attempts/${ATTEMPT_ID}/abandon`, {
+        const response = await fetch(`/test-attempts/attempts/${ASSIGNMENT_ID}/abandon`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -113,8 +112,7 @@ document.getElementById('abandonBtn').addEventListener('click', async () => {
         const result = await response.json();
 
         if (response.ok && result.success) {
-            sessionStorage.removeItem('attempt_id');
-            alert('Test abandoned.');
+            sessionStorage.removeItem('assignment_id');
             window.location.href = '/dashboard';
         } else {
             alert('Failed to abandon: ' + (result.message || 'Unknown error'));
@@ -125,6 +123,11 @@ document.getElementById('abandonBtn').addEventListener('click', async () => {
 });
 
 window.addEventListener('beforeunload', (e) => {
+    // check if time is left and also that the action is not a submission or abandonment
+    if (document.activeElement.id === 'submitBtn' || document.activeElement.id === 'abandonBtn') {
+        return;
+    }
+
     if (timeLeft > 0) {
         e.preventDefault();
         return '';

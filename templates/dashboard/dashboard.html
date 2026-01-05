@@ -86,7 +86,7 @@
                        class="btn btn-primary btn-sm fw-semibold">View</a>
                     {% else %}
                     <span class="badge bg-secondary py-2 px-3 fw-semibold">Completed</span>
-                    <a href="{{ url_for('web.view_attempt', attempt_id=test.attempt.attempt_id) }}"
+                    <a href="{{ url_for('web.view_attempt', assignment_id=test.id) }}"
                        class="btn btn-outline-primary btn-sm fw-semibold">
                         <i class="bi bi-eye me-1"></i> Review Attempt
                     </a>

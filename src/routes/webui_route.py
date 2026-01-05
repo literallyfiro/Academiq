@@ -83,9 +83,9 @@ def logout():
 def dashboard():
     # check if user has an active test attempt
     cur = flask_login.current_user
-    active_attempt_id = redis_client.get_active_attempt_id(str(cur.id))
-    if active_attempt_id:
-        return redirect(url_for('web.test_session', attempt_id=active_attempt_id))
+    active_assignment = redis_client.get_active_attempt_assignment_id(str(cur.id))
+    if active_assignment:
+        return redirect(url_for('web.test_session', active_assignment_id=active_assignment))
 
     return render_template("dashboard/dashboard.html")
 
@@ -116,18 +116,18 @@ def manage_test(test_id: str):
     return render_template("tests/test_management.html", test=test, available_languages=available_languages)
 
 
-@web_bp.route("/attempts/<string:attempt_id>/view")
+@web_bp.route("/attempts/<string:assignment_id>/view")
 @login_required
-def view_attempt(attempt_id: str):
+def view_attempt(assignment_id: str):
     user = flask_login.current_user
 
-    assignment = user.get_assignment_by_attempt(attempt_id)
+    assignment = user.get_assigned_test(assignment_id)
     if not assignment:
         flash("Test assignment not found.", "error")
         return redirect(url_for('web.dashboard'))
 
     attempt = assignment.attempt
-    if not attempt or str(attempt.attempt_id) != attempt_id:
+    if not attempt:
         flash("Test attempt not found.", "error")
         return redirect(url_for('web.dashboard'))
 
@@ -154,12 +154,12 @@ def view_assignment(assignment_id: str):
     return render_template("tests/take_test_launcher.html", assignment=assignment, test=test)
 
 
-@web_bp.route("/tests/session/<string:attempt_id>")
+@web_bp.route("/tests/session/<string:assignment_id>")
 @login_required
-def test_session(attempt_id: str):
+def test_session(assignment_id: str):
     user = flask_login.current_user
 
-    attempt = redis_client.get_attempt(attempt_id)
+    attempt = redis_client.get_attempt(assignment_id)
     if not attempt:
         flash("Test session not found or expired.", "error")
         return redirect(url_for('web.dashboard'))
@@ -168,7 +168,6 @@ def test_session(attempt_id: str):
         flash("Unauthorized access to test session.", "error")
         return redirect(url_for('web.dashboard'))
 
-    assignment_id = attempt.get('assignment_id')
     assignment = user.get_assigned_test(assignment_id=assignment_id)
     if not assignment:
         flash("Test assignment not found.", "error")
@@ -196,7 +195,7 @@ def test_session(attempt_id: str):
 
     return render_template(
         "tests/take_session.html",
-        attempt_id=attempt_id,
+        active_assignment_id=assignment_id,
         assignment=assignment,
         test=assignment.test,
         time_remaining=time_remaining,

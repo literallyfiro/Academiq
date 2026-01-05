@@ -18,27 +18,27 @@ class RedisClient:
             decode_responses=True
         )
 
-    def get_attempt(self, attempt_id: str) -> Optional[Dict[str, Any]]:
-        data = self.client.get(f"attempt:{attempt_id}")
+    def get_attempt(self, assignment_id: str) -> Optional[Dict[str, Any]]:
+        data = self.client.get(f"attempt:{assignment_id}")
         if data:
             return json.loads(data)
         return None
 
-    def save_attempt(self, attempt_id: str, attempt_data: Dict[str, Any]):
+    def save_attempt(self, assignment_id: str, attempt_data: Dict[str, Any]):
         self.client.setex(
-            f"attempt:{attempt_id}",
+            f"attempt:{assignment_id}",
             DEFAULT_TTL,
             json.dumps(attempt_data)
         )
 
         user_id = attempt_data.get('user_id')
 
-        self.client.setex(f"active_attempt:{user_id}", DEFAULT_TTL, attempt_id)
+        self.client.setex(f"active_attempt:{user_id}", DEFAULT_TTL, assignment_id)
 
-    def delete_attempt(self, attempt_id: str):
-        attempt_data = self.get_attempt(attempt_id)
+    def delete_attempt(self, assignment_id: str):
+        attempt_data = self.get_attempt(assignment_id)
 
-        self.client.delete(f"attempt:{attempt_id}")
+        self.client.delete(f"attempt:{assignment_id}")
 
         if attempt_data and attempt_data.get('user_id'):
             self.clear_active_attempt_index(attempt_data['user_id'])
@@ -46,13 +46,13 @@ class RedisClient:
     def clear_active_attempt_index(self, user_id: str):
         self.client.delete(f"active_attempt:{user_id}")
 
-    def get_active_attempt_id(self, user_id: str) -> Optional[str]:
+    def get_active_attempt_assignment_id(self, user_id: str) -> Optional[str]:
         return self.client.get(f"active_attempt:{user_id}")
 
     def get_active_attempt(self, user_id: str) -> Optional[Dict[str, Any]]:
-        attempt_id = self.get_active_attempt_id(user_id)
-        if attempt_id:
-            attempt = self.get_attempt(attempt_id)
+        assignment_id = self.get_active_attempt_assignment_id(user_id)
+        if assignment_id:
+            attempt = self.get_attempt(assignment_id)
             if attempt:
                 return attempt
             else:
