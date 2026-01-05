@@ -1,5 +1,5 @@
-document.addEventListener('DOMContentLoaded', function() {
-    fetchRegistrationRequests();
+document.addEventListener('DOMContentLoaded', async function() {
+    await fetchRegistrationRequests();
 });
 
 async function fetchRegistrationRequests() {
@@ -7,23 +7,16 @@ async function fetchRegistrationRequests() {
     const alertContainer = document.getElementById('alertContainer');
 
     try {
-        const response = await fetch('/registration-requests');
-        const result = await response.json();
+        const result = await api.admin.getRegistrationRequests();
 
-        if (result.success && result.data.length > 0) {
-            renderTable(result.data);
-        } else if (result.data.length === 0) {
+        if (result.data.length === 0) {
             tableBody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-muted">No pending requests found.</td></tr>';
-        } else {
-            throw new Error('Failed to load data');
+            return;
         }
+
+        renderTable(result.data);
     } catch (error) {
-        console.error('Error:', error);
-        alertContainer.innerHTML = `
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                Error loading requests. Please try again later.
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>`;
+        showAlert(alertContainer, 'Error loading requests. Please try again later.', 'danger');
     }
 }
 
@@ -54,10 +47,16 @@ async function processRequest(userId, action) {
     }
 
     try {
-        const response = await fetch(`/registration-requests/${userId}/${action}`, {
-            method: 'POST',
-        });
-        const result = await response.json();
+
+        let result;
+        if (action === 'approve') {
+            result = await api.admin.approveRegistrationRequest(userId);
+        } else if (action === 'reject') {
+            result = await api.admin.rejectRegistrationRequest(userId);
+        } else {
+            showAlert(alertContainer, 'Invalid action. Valid actions are "approve" or "reject".', 'danger');
+            return;
+        }
 
         if (result.success) {
             alertContainer.innerHTML = `
@@ -67,14 +66,10 @@ async function processRequest(userId, action) {
                 </div>`;
             await fetchRegistrationRequests(); // Refresh the table
         } else {
-            throw new Error('Action failed');
+            showAlert(alertContainer, result.message, 'danger');
         }
     } catch (error) {
         console.error('Error:', error);
-        alertContainer.innerHTML = `
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                Failed to ${action} request. Please try again later.
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>`;
+        showAlert(alertContainer, `Failed to ${action} request. Please try again later.`, 'danger');
     }
 }

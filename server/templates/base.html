@@ -26,6 +26,36 @@
     {% endwith %}
 </div>
 
+<div class="modal fade" id="createTestModal" tabindex="-1" aria-labelledby="createTestModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-success text-white rounded-top-4">
+                <h5 class="modal-title fw-bold" id="createTestModalLabel">
+                    <i class="bi bi-journal-plus me-2"></i>Create New Test
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="createTestForm">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="modalTestTitle" class="form-label fw-semibold">Test Title</label>
+                        <input type="text" class="form-control" id="modalTestTitle" placeholder="e.g., Final Python Exam" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="modalTestDescription" class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="modalTestDescription" rows="3" placeholder="Briefly describe the purpose of this test..."></textarea>
+                    </div>
+                    <div id="modalAlertContainer"></div>
+                </div>
+                <div class="modal-footer border-top-0 px-4 pb-4">
+                    <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success px-4 fw-bold" id="confirmCreateBtn">Create Test</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {% block content %}{% endblock %}
 {% block scripts %}{% endblock %}
 
