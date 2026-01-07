@@ -1,5 +1,8 @@
-document.addEventListener('DOMContentLoaded', async function() {
+const AVAILABLE_ROLES = ['USER', 'ADMIN', 'TEST_MANAGER'];
+
+document.addEventListener('DOMContentLoaded', async function () {
     await fetchRegistrationRequests();
+    await loadUsers();
 });
 
 async function fetchRegistrationRequests() {
@@ -17,6 +20,16 @@ async function fetchRegistrationRequests() {
         renderTable(result.data);
     } catch (error) {
         showAlert(alertContainer, 'Error loading requests. Please try again later.', 'danger');
+    }
+}
+
+async function loadUsers() {
+    const alertContainer = document.getElementById('alertContainer');
+    try {
+        const result = await api.admin.getAllUsers();
+        renderUsersTable(result.data);
+    } catch (error) {
+        showAlert(alertContainer, 'Error loading users. Please try again later.', 'danger');
     }
 }
 
@@ -38,6 +51,58 @@ function renderTable(requests) {
         tableBody.insertAdjacentHTML('beforeend', row);
     });
 }
+
+function renderUsersTable(requests) {
+    const tableBody = document.getElementById('usersTableBody');
+    tableBody.innerHTML = ''; // Clear the spinner
+    requests.forEach(req => {
+        const row = `
+            <tr>
+                <td><strong>${req.username}</strong></td>
+                <td>${req.email}</td>
+                <td>${req.role}</td>
+                <td class="text-center">
+                    <button class="btn btn-sm btn-success me-2" onclick="showChangeUserModal('${req.id}')">Change role</button>
+                </td>
+            </tr>
+        `;
+        tableBody.insertAdjacentHTML('beforeend', row);
+    });
+}
+
+function showChangeUserModal(userId) {
+    const changeUserModal = new bootstrap.Modal(document.getElementById('createUserRoleModal'));
+    const form = document.getElementById('createUserRoleModalForm');
+    const roleSelect = document.getElementById('modalUserRoleSelect');
+    const alertContainer = document.getElementById('alertContainer');
+
+    form.reset();
+    changeUserModal.show();
+
+    form.onsubmit = async function (event) {
+        event.preventDefault();
+        const selectedRole = roleSelect.value.toUpperCase();
+
+        if (!AVAILABLE_ROLES.includes(selectedRole)) {
+            showAlert(alertContainer, 'Invalid role selected.', 'danger');
+            return;
+        }
+
+        try {
+            const result = await api.admin.updateUserRole(userId, selectedRole);
+            if (result.success) {
+                await loadUsers(); // Refresh the users table
+                changeUserModal.hide();
+            } else {
+                showAlert(alertContainer, result.message, 'danger');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showAlert(alertContainer, 'Failed to update user role. Please try again later.', 'danger');
+        }
+    };
+}
+
 
 async function processRequest(userId, action) {
     const alertContainer = document.getElementById('alertContainer');

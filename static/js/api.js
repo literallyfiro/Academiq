@@ -36,18 +36,29 @@ const api = {
     },
 
     admin: {
+        async getAllUsers() {
+            return api.request("/admin/users");
+        },
+
+        async updateUserRole(userId, newRole) {
+            return api.request(`/admin/users/${userId}`, {
+                method: "PATCH",
+                body: JSON.stringify({role: newRole}),
+            });
+        },
+
         async getRegistrationRequests() {
-            return api.request("/registration-requests");
+            return api.request("/admin/registration-requests");
         },
 
         async approveRegistrationRequest(userId) {
-            return api.request(`/registration-requests/${userId}/approve`, {
+            return api.request(`/admin/registration-requests/${userId}/approve`, {
                 method: "POST",
             });
         },
 
         async rejectRegistrationRequest(userId) {
-            return api.request(`/registration-requests/${userId}/reject`, {
+            return api.request(`/admin/registration-requests/${userId}/reject`, {
                 method: "POST",
             });
         }

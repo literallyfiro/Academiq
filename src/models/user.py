@@ -42,8 +42,7 @@ class User(UserMixin, Document):
                     'id': str(assignment.id),
                     'test': assignment.test.to_dict(),
                     'assigned_at': assignment.assigned_at.isoformat(),
-                    'attempt': assignment.attempt.to_dict(),
-                    'due_date': assignment.due_date.isoformat() if assignment.due_date else None
+                    'attempt': assignment.attempt.to_dict()
                 }
                 for assignment in self.assigned_tests
             ]

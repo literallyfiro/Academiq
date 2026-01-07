@@ -3,7 +3,7 @@ def register_blueprints(app):
     from .tests_management_route import tests_bp
     from .test_attempt_route import test_attempt_bp
 
-    app.register_blueprint(reg_bp, url_prefix='/registration-requests')
+    app.register_blueprint(reg_bp, url_prefix='/admin')
     app.register_blueprint(tests_bp, url_prefix='/tests-management')
     app.register_blueprint(test_attempt_bp, url_prefix='/test-attempts')
 
