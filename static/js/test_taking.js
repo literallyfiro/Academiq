@@ -64,7 +64,6 @@ async function submitTest() {
         const result = await api.attempts.submitAttempt(ASSIGNMENT_ID, code);
 
         if (result.success) {
-            sessionStorage.removeItem('assignment_id');
             window.location.href = '/dashboard';
         } else {
             alert('Submission failed: ' + (result.message || 'Unknown error'));
@@ -88,7 +87,6 @@ document.getElementById('abandonBtn').addEventListener('click', async () => {
     try {
         const result = await api.attempts.abandonAttempt(ASSIGNMENT_ID);
         if (result.success) {
-            sessionStorage.removeItem('assignment_id');
             window.location.href = '/dashboard';
         } else {
             alert('Failed to abandon: ' + (result.message || 'Unknown error'));

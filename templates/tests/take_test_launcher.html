@@ -41,7 +41,6 @@
                 const response = await api.attempts.startAttempt('{{ assignment.id }}')
 
                 if (response.success) {
-                    sessionStorage.setItem('assignment_id', response.data.assignment_id);
                     window.location.href = `/tests/session/${response.data.assignment_id}`;
                 } else {
                     alert(response.message || 'Failed to start test');
