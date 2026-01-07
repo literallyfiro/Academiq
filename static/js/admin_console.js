@@ -93,6 +93,7 @@ function showChangeUserModal(userId) {
             if (result.success) {
                 await loadUsers(); // Refresh the users table
                 changeUserModal.hide();
+                showAlert(alertContainer, "User role updated successfully", 'success');
             } else {
                 showAlert(alertContainer, result.message, 'danger');
             }
