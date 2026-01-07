@@ -14,6 +14,7 @@ services:
       - REDIS_DB=0
       - SECRET_KEY=${SECRET_KEY:-dev-secret-key}
       - DEBUG=${DEBUG:-true}
+      - HACKEREARTH_CLIENT_SECRET=${HACKEREARTH_CLIENT_SECRET:-your-hackerearth-api-key}
     depends_on:
       - academiq_mongo
       - academiq_redis

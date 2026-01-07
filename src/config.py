@@ -23,3 +23,6 @@ class Config:
     PORT = int(os.environ.get('PORT', 5000))
 
     TEST_USERS_ENABLED = bool(os.environ.get('TEST_USERS_ENABLED', True))
+
+    # Code execution service settings
+    HACKEREARTH_CLIENT_SECRET = os.environ.get('HACKEREARTH_CLIENT_SECRET', 'your-client-secret')

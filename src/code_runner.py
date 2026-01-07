@@ -4,8 +4,9 @@ from enum import Enum
 import requests
 from flask import current_app
 
+from config import Config
+
 CODE_EVALUATION_URL = u'https://api.hackerearth.com/v4/partner/code-evaluation/submissions/'
-CLIENT_SECRET = '***REMOVED***'
 
 from dataclasses import dataclass, field
 from typing import Optional, Dict, Any
@@ -125,7 +126,7 @@ def execute_code(code, basic_input, language, assignment_id, memory_limit_kb=246
         'input': basic_input,
         'context': str(assignment_id)
     }
-    headers = {"client-secret": CLIENT_SECRET}
+    headers = {"client-secret": Config.HACKEREARTH_CLIENT_SECRET}
 
     resp = requests.post(CODE_EVALUATION_URL, json=data, headers=headers)
 
@@ -137,7 +138,7 @@ def execute_code(code, basic_input, language, assignment_id, memory_limit_kb=246
 
 def get_status(he_id: str) -> CodeEvaluationResponse:
     url = f'https://api.hackerearth.com/v4/partner/code-evaluation/submissions/{he_id}/'
-    headers = {"client-secret": CLIENT_SECRET}
+    headers = {"client-secret": Config.HACKEREARTH_CLIENT_SECRET}
     resp = requests.get(url, headers=headers)
 
     jsonc = json.loads(resp.text)
