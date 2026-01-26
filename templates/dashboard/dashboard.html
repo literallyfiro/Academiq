@@ -22,24 +22,26 @@
     </div>
 {% endblock %}
 
-{% block scripts %}
-    <script src="{{ url_for('static', filename='js/managed_tests.js') }}"></script>
-{% endblock %}
-
 {% macro test_manager_content(current_user) %}
     <div class="container-fluid px-0">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h3 class="fw-bold mb-0 text-dark">My Created Tests</h3>
         </div>
 
-        <div id="test-list-container" class="row g-4">
-            <div class="col-12 text-center py-5">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-                <p class="mt-2 text-muted fw-medium">Fetching your managed tests...</p>
+        {# Check if var managed_tests is an empty array #}
+        {% if managed_tests|length == 0 %}
+            <div class="alert alert-warning text-center rounded-4 p-4">
+                <i class="bi bi-info-circle fs-1 mb-3 d-block"></i>
+                <h4 class="fw-bold mb-2">No Tests Created Yet</h4>
+                <p class="mb-0 text-muted">Create a new test to get started.</p>
             </div>
-        </div>
+        {% else %}
+            <div class="row g-4">
+                {% for test in managed_tests %}
+                    {{ render_test_card(test) }}
+                {% endfor %}
+            </div>
+        {% endif %}
     </div>
 {% endmacro %}
 
@@ -83,4 +85,29 @@
             <p class="mb-0 text-muted">Check back later or contact your test manager.</p>
         </div>
     {% endif %}
+{% endmacro %}
+
+{% macro render_test_card(test) %}
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-dark mb-1">{{ test.title }}</h5>
+
+                <small class="text-uppercase fw-semibold text-muted ls-1" style="font-size: 0.7rem;">
+                    {{ test.created_at|default('N/A')|truncate(10, true, '') }}
+                </small>
+
+                <p class="text-muted small mt-3 mb-4">
+                    {{ test.description | default('No description available.', true) }}
+                </p>
+
+                <div class="pt-3 border-top">
+                    <a href="/tests/{{ test.id }}/manage"
+                       class="text-primary text-decoration-none fw-bold small">
+                        Manage Test <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endmacro %}

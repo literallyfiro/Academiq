@@ -87,7 +87,13 @@ def dashboard():
     if active_assignment:
         return redirect(url_for('web.test_session', active_assignment_id=active_assignment))
 
-    return render_template("dashboard/dashboard.html")
+    # tests managed by the user
+    managed_tests = []
+    if cur.role in ['TEST_MANAGER', 'ADMIN']:
+        tests = Test.objects()
+        managed_tests = [test.to_dict() for test in tests]
+
+    return render_template("dashboard/dashboard.html", managed_tests=managed_tests)
 
 
 @web_bp.route("/dashboard/admin")
