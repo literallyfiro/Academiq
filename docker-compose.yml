@@ -8,7 +8,7 @@ services:
       - "5000:5000"
     environment:
       - MONGODB_URI=mongodb://academiq_mongo:27017/
-      - MONGODB_DB=exam_platform
+      - MONGODB_DB=${MONGO_DATABASE_NAME:-exam_platform}
       - REDIS_HOST=academiq_redis
       - REDIS_PORT=6379
       - REDIS_DB=0
@@ -29,7 +29,7 @@ services:
     volumes:
       - mongo_data:/data/db
     environment:
-      - MONGO_INITDB_DATABASE=exam_platform
+      - MONGO_INITDB_DATABASE=${MONGO_DATABASE_NAME:-exam_platform}
 
   academiq_redis:
     image: redis:7-alpine
