@@ -137,7 +137,7 @@ def execute_code(code, basic_input, language, assignment_id, memory_limit_kb=246
 
 
 def get_status(he_id: str) -> CodeEvaluationResponse:
-    url = f'https://api.hackerearth.com/v4/partner/code-evaluation/submissions/{he_id}/'
+    url = f'{CODE_EVALUATION_URL}{he_id}/'
     headers = {"client-secret": Config.HACKEREARTH_CLIENT_SECRET}
     resp = requests.get(url, headers=headers)
 
