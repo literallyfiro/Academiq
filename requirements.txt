@@ -16,7 +16,7 @@ mongoengine==0.29.1
 pymongo==4.15.4
 redis==7.1.0
 requests==2.32.5
-urllib3==2.6.3
+urllib3==2.7.0
 waitress==3.0.2
 werkzeug==3.1.5
 wtforms==3.2.1
